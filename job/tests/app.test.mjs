@@ -452,6 +452,31 @@ test("the site says when it needs its owner, and never guesses", async () => {
   });
 });
 
+test("little test ETH left is said, and does not make the site unwell", async () => {
+  const good = { sol: async () => ENOUGH.sol }, ask = (gift) => health({ ...good, gift })();
+  assert.deepEqual(await ask(async () => ENOUGH.gift), { ok: true, feeWallet: "ok", gift: "ok" });
+  assert.deepEqual(await ask(async () => ENOUGH.gift - 1n), { ok: true, feeWallet: "ok", gift: "low" });
+  assert.deepEqual(await ask(async () => { throw new Error("no answer"); }), { ok: true, feeWallet: "ok", gift: "unknown" });
+});
+
+test("a gift is asked for from the site itself, as the visitor the host names", async () => {
+  const asked = [], gift = { give: async (who) => { asked.push(who); return { tx: "0x1" }; } };
+  const post = (port, headers) => fetch(`http://127.0.0.1:${port}/api/gift`, { method: "POST", headers, body: JSON.stringify({ address: HOME, from: "someone else" }) });
+  const run = async (options, headers, own = true) => {
+    const server = website({ app: {}, gift, about: {}, vaultView: null, signin: signIn(), root: fileURLToPath(new URL("../../web", import.meta.url)), ...options });
+    await new Promise((done) => server.listen(0, "127.0.0.1", done));
+    const { port } = server.address();
+    try { return (await post(port, { origin: own ? `http://127.0.0.1:${port}` : "https://evil.test", ...headers })).status; } finally { server.close(); server.closeAllConnections(); }
+  };
+  assert.equal(await run({ behindProxy: true }, { "x-real-ip": "203.0.113.9" }), 200);
+  assert.deepEqual(asked, [{ address: HOME, from: "203.0.113.9" }]);
+  assert.equal(await run({}, { "x-real-ip": "203.0.113.9" }), 200);
+  assert.equal(asked[1].from, "127.0.0.1");
+  assert.equal(await run({}, {}, false), 403);
+  assert.equal(await run({ gift: null }, {}), 404);
+  assert.equal(asked.length, 2);
+});
+
 test("the account card payments go to is made once", async () => {
   const w = world(), till = usdcAccount(usdc, w.sponsor.publicKey);
   assert.equal(await w.app.prepareTill(), true);

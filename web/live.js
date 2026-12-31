@@ -52,7 +52,7 @@ export async function live({ store = localStorage, onChange, wait = pause, clock
   };
 
   const self = {
-    demo: false, cards: about.cards, homes: about.homes, me, now: () => Math.floor(Date.now() / 1000),
+    demo: false, cards: about.cards, gift: about.gift ?? null, homes: about.homes, me, now: () => Math.floor(Date.now() / 1000),
     get signedIn() { return signedIn; },
     async connect(kind, id) {
       if (kind === "evm") { evm = await connectEvm(id, (a) => { me.evm = a; onChange(); }); me.evm = evm.address; }
@@ -62,6 +62,17 @@ export async function live({ store = localStorage, onChange, wait = pause, clock
       const { usdc, gas } = me.evm ? await query("/api/balance", { chain, address: me.evm }) : { usdc: null, gas: null };
       me.gas = gas;
       return usdc;
+    },
+    /** Asks Koala for test ETH, then waits until it is in the wallet. */
+    async askGift() {
+      if (!me.evm) throw new Stop("Connect your Base wallet first.");
+      await api("/api/gift", { address: me.evm });
+      for (let i = 0; i < 30; i++) {
+        await self.balance(about.gift.chain).catch(() => {});
+        if (me.gas) return;
+        await wait(2000);
+      }
+      throw new Stop("Your test ETH is on its way, but it is taking longer than usual. Look again in a minute.");
     },
     quote: (chain, amount) => query("/api/quote", { chain, amount }),
     vaults: async () => (me.solana ? query("/api/vaults", { owner: me.solana }) : []),

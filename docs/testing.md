@@ -27,6 +27,7 @@
 | Keys | `job/tests/keys.test.mjs` | A key is read from a file or a setting, and a bad one never appears in an error |
 | Hosting | `job/tests/app.test.mjs`, and the package is built on every push | One busy visitor does not lock out others, the site reports a low wallet or a stopped job, and it refuses to run without a disk |
 | App pages | `job/tests/web.test.mjs` | Amounts are never rounded, and money is called home only when the home chain says so |
+| Test ETH gifts | `job/tests/gift.test.mjs` | One gift for each wallet, ever. Limits hold for a connection and for the day, also when many ask at once. A restart or a lost answer never gives twice. |
 | Wallets | `job/tests/wallets.test.mjs` | The page says which wallet it is waiting for. An approval nobody answers, or one that comes too late, moves no money and says so. Each deposit is tracked on its own. |
 | App journey | `job/tests/journey/run.mjs` with `check.mjs`, or by hand in a browser | Every step works together on a local Solana, with the real vault program and copies of Circle's. Base, Circle's delivery, Vibed and the wallets are pretend. |
 | Live app | `job/tests/journey/live.mjs`, by hand in a browser | The real app opens a vault, receives USDC from Base, loads a card and sends the rest home on public test networks. The result is read back from both chains. Only the wallets' approval buttons are stand-ins. With `KOALA_SITE` it does the same on the live site, where the return job has to send the rest home by itself. |

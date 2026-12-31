@@ -13,7 +13,7 @@ const REAL = { left: "https://explorer.solana.com/tx/24o8VgB71Ygo1ewqhi1ReBwRsR8
   home: "https://sepolia.basescan.org/tx/0x79c383f5b061cad124ae8348f707417e0225aad47a193a0a841a9a713cbf56f0" };
 
 let world = null;
-const ui = { chain: 6, amount: "50.00", term: 14 * DAY, custom: "", load: 20, picked: false, first: null, asking: null, adding: false, failed: null, quote: null, price: null, held: null, vault: undefined, pending: null, card: undefined, details: null, busy: null, error: null, progress: null, wallets: false, down: null };
+const ui = { chain: 6, amount: "50.00", term: 14 * DAY, custom: "", load: 20, picked: false, first: null, asking: null, adding: false, failed: null, given: null, quote: null, price: null, held: null, vault: undefined, pending: null, card: undefined, details: null, busy: null, error: null, progress: null, wallets: false, down: null };
 
 // Everything put into a page is escaped, unless it was built by this function.
 class Html { constructor(text) { this.text = text; } }
@@ -44,9 +44,12 @@ const doing = (name, text, busy, look = "btn wide") => h`<button class="${look}"
 const LEAST = 5;
 const enoughFor = (need) => toSend(need, (ui.quote?.depositFee ?? 90_000) + 5_000);
 const sendMore = (title, note) => h`<div class="panel"><h3>${title}</h3><p class="soft under">${note}</p>${amountField("Amount", h`<span id="side" class="soft">${ui.held == null ? "" : `You have ${show(ui.held)} USDC`}</span>`)}
-  ${ui.progress != null ? steps() : world.me.evm ? doing("deposit", "Send USDC", "Sending…") : h`<button class="btn wide" data-do="wallets">Connect your wallets</button>`}${trouble("deposit")}${noGas()}
+  ${ui.progress != null ? steps() : world.me.evm ? doing("deposit", "Send USDC", "Sending…") : h`<button class="btn wide" data-do="wallets">Connect your wallets</button>`}${trouble("deposit", "gift")}${noGas()}
   ${ui.adding && !ui.busy && h`<button class="btn wash wide gap" data-do="less">Not now</button>`}</div>`;
-const noGas = () => !isDemo && world.me.evm && world.me.gas === false && (/test ETH/.test(ui.error) ? h`<p class="gap">${here("Get test money")}</p>` : h`<p class="field home gap"><b>Your wallet has no test ETH.</b> It pays the network fee when you send. ${here("Get test money")}</p>`);
+const noGas = () => !isDemo && world.me.evm && (world.me.gas === false ? h`<div class="field home gap"><p>${/no test ETH to pay/.test(ui.error) ? (giftHere() && ui.held >= 1e6 ? "Koala can give you some for free." : "") : h`<b>Your wallet has no test ETH.</b> It pays the network fee when you send. `}${giftHere() ? (ui.held < 1e6 ? h`Get test USDC first, then Koala gives you some. ${here("Get test money")}` : "") : here("Get test money")}</p>
+  ${giftHere() && ui.held >= 1e6 && h`${doing("gift", "Get test ETH from Koala", "Sending test ETH…", "btn sm wide gap")}`}</div>`
+  : ui.given === world.me.evm && world.me.evm && h`<p class="row gap">${icon("ok")}<span>Koala sent you test ETH. You can send now.</span></p>`);
+const giftHere = () => world.gift && world.gift.chain === (page() === "open" ? ui.chain : ui.vault?.chain);
 const here = (text) => h`<a href="#/start" data-do="money">${text}</a>`;
 const trip = (dark, at, [a, b, c]) => h`<ol class="trip ${dark ? "ink" : ""} ${at}">${[a, b, c].map(([title, text]) => h`<li><b>${title}</b><span class="soft">${text}</span></li>`)}</ol>`;
 
@@ -72,7 +75,7 @@ const screens = {
     ${!isDemo && h`<div class="panel how" id="money"><h2>Get test money</h2><p class="lead soft">Koala runs on test networks, so everything here is free and worth nothing.</p><ol class="get">
       <li><b>Two wallets</b><p class="soft">${link("https://rabby.io", "Rabby")} for Base or Arbitrum and ${link("https://phantom.com/download", "Phantom")} for Solana. In Phantom's Developer Settings, turn on Testnet Mode.</p></li>
       <li><b>Test USDC</b><p class="soft">Go to ${link("https://faucet.circle.com", "Circle's faucet")}, choose Base Sepolia and paste your Rabby address. You get 20 every two hours.</p></li>
-      <li><b>A little test ETH</b><p class="soft">It pays Base's network fee. ${link("https://docs.base.org/get-started/get-funds", "Base lists the places")} that give it. Some ask for a free account or a little real ETH in your wallet.</p></li></ol>
+      <li><b>A little test ETH</b><p class="soft">It pays Base's network fee. ${world.gift ? h`Connect a wallet that holds test USDC, and Koala gives you some on the next page. ${link("https://docs.base.org/get-started/get-funds", "Base lists other places")}.` : h`${link("https://docs.base.org/get-started/get-funds", "Base lists the places")} that give it. Some ask for a free account or a little real ETH in your wallet.`}</p></li></ol>
       <p class="row soft after">${icon("play")}<span>Short on time? ${h`<a href="/?demo#/open">The demo</a>`} shows every step and needs none of this.</span></p></div>`}`,
 
   open: () => {
@@ -123,7 +126,7 @@ const screens = {
         ${!ui.adding && !ui.pending && h`<button class="btn wash wide" data-do="add">${icon("in")}Add USDC</button>`}</div></div>`}
       <div class="panel"><h3>Going home</h3>${rows([["To", short(v.home)], ["On", at === "leaving" ? "On its way now" : when(v.returnAt, now)], ["You get back", back]])}
         ${at === "holding" && h`<div class="stack s">${isDemo && h`<button class="btn wide" data-do="skip" ${off()}>Skip to ${onDay(v.returnAt)}</button>`}<button class="btn wash wide" data-do="home" ${off()}>${icon("house")}${ui.busy === "home" ? "Sending…" : "Send it home now"}</button></div>`}
-        ${elsewhere("deposit")}</div>
+        ${elsewhere("deposit", "gift")}</div>
       <p class="small soft side">After the date, anyone can start the return. It can only go to your address.</p>
     </div></div>`;
   },
@@ -305,6 +308,7 @@ const actions = {
     go("vault");
   }),
   deposit: () => act("deposit", async () => { const amount = parse(ui.amount); if (!(amount >= 1e6)) throw new Stop("Send at least 1 USDC."); if (ui.held != null && amount > ui.held) throw new Stop("Your wallet does not hold that much USDC."); await world.deposit(ui.vault.address, amount, step); ui.adding = false; }),
+  gift: () => act("gift", async () => { await world.askGift(); ui.given = world.me.evm; }),
   home: () => act("home", () => world.sendHome(ui.vault.address)),
   skip: () => act("skip", () => world.skip()),
   signin: () => act("signin", () => world.signIn()),

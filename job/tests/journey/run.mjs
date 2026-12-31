@@ -14,7 +14,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createMintToInstruction } from "@solana/spl-token";
 import { Connection, Keypair, PublicKey, sendAndConfirmTransaction, Transaction } from "@solana/web3.js";
-import { decodeFunctionData, erc20Abi, parseAbi, toHex } from "viem";
+import { decodeFunctionData, erc20Abi, keccak256, parseAbi, toHex } from "viem";
+import { GIFT, gifts } from "../../app/gift.mjs";
 import { history } from "../../app/history.mjs";
 import { website } from "../../app/http.mjs";
 import { vibedSandbox } from "../../app/sandbox.mjs";
@@ -125,18 +126,21 @@ const homes = {
   landed: async () => ({ amount: Number(base.last.amount), time: Math.floor(Date.now() / 1000) }),
 };
 
+const purse = { address: OTHER, funds: async () => (base.purse === false ? 0n : 10n ** 16n), nonce: async () => base.gifts ?? 0, used: async () => 0, price: async () => 60_000_000n,
+  sign: async ({ to, nonce }) => toHex(JSON.stringify({ to, nonce, value: String(GIFT) })), broadcast: async (raw) => { base.gifts = (base.gifts ?? 0) + 1; setTimeout(() => { base.gas = true; base.gave = keccak256(raw); }, 3000); }, outcome: async (hash) => (base.gave === hash ? true : null) };
 const net = devnet, world = pretendVibed(), state = {};
 const app = service({ net, conn, sponsor, circle, homes, state, save: () => {}, log: (event, details) => log(event, JSON.stringify(details)), vibed: vibedSandbox({ key: "vbd_test_journey", url: "http://vibed.test", fetch: world.fetch }) });
 const story = history({ conn, circle, homes, loadOf: (id) => state.orders?.[id]?.load ?? null });
 const vaultView = async (address) => { const v = await app.readVault(address); return { ...v, feeCap: Number(v.feeCap), homeFee: Number(HOME_FEE), moves: await story(v) }; };
-const about = { cards: true, feeCap: Number(FEE_CAP), homes: { 6: { name: "Base", chainId: 84532, network: "Base Sepolia", rpc: "https://sepolia.base.org", explorer: "https://sepolia.basescan.org" }, 3: { name: "Arbitrum", chainId: 421614, network: "Arbitrum Sepolia", rpc: "https://sepolia-rollup.arbitrum.io/rpc", explorer: "https://sepolia.arbiscan.io" } } };
+const gift = gifts({ side: purse, homes, state, save: () => {}, log });
+const about = { cards: true, gift: { chain: 6, address: OTHER }, feeCap: Number(FEE_CAP), homes: { 6: { name: "Base", chainId: 84532, network: "Base Sepolia", rpc: "https://sepolia.base.org", explorer: "https://sepolia.basescan.org" }, 3: { name: "Arbitrum", chainId: 421614, network: "Arbitrum Sepolia", rpc: "https://sepolia-rollup.arbitrum.io/rpc", explorer: "https://sepolia.arbiscan.io" } } };
 
 // The site's own files, plus the pretend wallets as one more script.
 const root = path.join(dir, "web");
 fs.cpSync(path.join(REPO, "web"), root, { recursive: true });
 fs.copyFileSync(path.join(HERE, "wallets-in-page.js"), path.join(root, "wallets-in-page.js"));
 fs.writeFileSync(path.join(root, "index.html"), fs.readFileSync(path.join(root, "index.html"), "utf8").replace('<script type="module"', '<script src="wallets-in-page.js"></script>\n<script type="module"'));
-const site = website({ app, about, vaultView, signin: signIn(), root, log: (event, details) => log(event, JSON.stringify(details)) });
+const site = website({ app, gift, about, vaultView, signin: signIn(), root, log: (event, details) => log(event, JSON.stringify(details)) });
 
 const secret = createPrivateKey({ key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(owner.secretKey.subarray(0, 32))]), format: "der", type: "pkcs8" });
 const wallet = {
@@ -161,4 +165,4 @@ http.createServer(async (req, res) => {
   const reply = (value) => res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(value));
   try { reply({ result: (await wallet[req.url](text ? JSON.parse(text) : {})) ?? null }); } catch (error) { reply({ error: { message: error.message, code: error.code } }); }
 }).listen(PORT, "127.0.0.1", () => log(`ready at http://localhost:${PORT}`));
-for (;;) { await app.sweep().catch((error) => log("sweep", error.message)); await pause(1500); }
+for (;;) { await app.sweep().catch((error) => log("sweep", error.message)); await gift.sweep(); await pause(1500); }

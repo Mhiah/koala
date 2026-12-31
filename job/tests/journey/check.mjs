@@ -49,12 +49,17 @@ await step("connect", async () => {
   await page.getByRole("alert").waitFor();
   check("no test ETH stops it before a vault opens", /no test ETH to pay Base/.test(await page.getByRole("alert").innerText()));
   await pic("2-open-no-eth");
-  await page.getByRole("link", { name: "Get test money" }).click(); await see("Two wallets");
-  await page.waitForTimeout(500);
+  // Koala gives on Base only, so Arbitrum points to the steps.
+  await press("Arbitrum"); await page.getByRole("link", { name: "Get test money" }).click(); await see("Two wallets"); await page.waitForTimeout(500);
   check("the link lands on the steps", await page.evaluate(() => { const r = document.getElementById("money").getBoundingClientRect(); return r.top < innerHeight - 100 && r.bottom > 0; }));
-  await set({ gas: true });
-  await page.goto(`${URL_}#/open`); await page.waitForTimeout(1500);
+  await page.goto(`${URL_}#/open`); await press("Base"); await see("Get test ETH from Koala");
+  await set({ purse: false }); await press("Get test ETH from Koala"); await see(/Koala has no test ETH left/);
+  check("that refusal is the only thing the console heard", errors.length === 1 && /400/.test(errors[0]), errors.join(" | ")); errors.length = 0;
+  check("the button stays when Koala has none to give", await page.getByRole("button", { name: "Get test ETH from Koala" }).count() === 1);
+  await set({ purse: true }); await press("Get test ETH from Koala"); await see("Sending test ETH…"); await pic("2-open-giving");
+  await see("Koala sent you test ETH. You can send now.");
   check("the note goes once there is ETH", !/no test ETH/.test(await text()));
+  await pic("2-open-given");
   await pic("2-open");
   await press("Send 15.50 instead"); await page.waitForTimeout(100);
   check("the suggestion fills the amount", await page.inputValue("#amount") === "15.50");

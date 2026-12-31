@@ -31,7 +31,8 @@ async function setup({ wait = async (ms) => (ms >= 60_000 ? never() : undefined)
   globalThis.fetch = async (path, options) => {
     const url = new URL(path, "http://koala"), body = options?.body && JSON.parse(options.body);
     w.asked.push([url.pathname, body ?? Object.fromEntries(url.searchParams)]);
-    const reply = { "/api/about": { cards: true, homes: HOMES }, "/api/order": w.order, "/api/submit": {}, "/api/balance": { usdc: 7, gas: w.gas },
+    if (url.pathname === "/api/gift") { w.gas = w.giftFails ? w.gas : true; }
+    const reply = { "/api/gift": { tx: "0x9" }, "/api/about": { cards: true, gift: { chain: 6 }, homes: HOMES }, "/api/order": w.order, "/api/submit": {}, "/api/balance": { usdc: 7, gas: w.gas },
       "/api/card/load": { id: "one", tx: "AAAA" }, "/api/card/price": { total: 1 }, "/api/vault": { address: "V", balance: 1, moves: w.moves },
       "/api/vault/deposit": { chainId: 84532, home: ME, calls: [{ to: "0x1", data: "allow" }, { to: "0x2", data: "send" }] } }[url.pathname];
     return { ok: true, status: 200, json: async () => structuredClone(reply) };
@@ -150,6 +151,18 @@ test("the card's price can be asked before any wallet is connected", async () =>
   await w.enter();
   await w.app.price(5);
   assert.deepEqual(w.asked.at(-1), ["/api/card/price", { load: "5", owner: "SolanaMe" }]);
+});
+
+test("asking for test ETH waits until it is there, and says so if it is not", async () => {
+  const w = await setup();
+  await assert.rejects(w.app.askGift(), /Connect your Base wallet/);
+  await w.enter();
+  w.gas = false;
+  await w.app.askGift();
+  assert.deepEqual([w.app.me.gas, w.asked.filter(([p]) => p === "/api/gift").map(([, b]) => b)], [true, [{ address: ME }]]);
+  w.gas = false; w.giftFails = true;
+  await assert.rejects(w.app.askGift(), /taking longer than usual/);
+  assert.equal(w.app.me.gas, false);
 });
 
 test("a wallet with no test ETH is stopped before anything is opened", async () => {

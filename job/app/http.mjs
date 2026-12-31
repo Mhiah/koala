@@ -13,7 +13,7 @@ const HEADERS = {
 const PER_MINUTE = 240;
 
 /** `behindProxy` only where a host puts the visitor's address in X-Real-IP. Anyone could write it themselves elsewhere. */
-export function website({ app, about, vaultView, health = () => ({ ok: true }), behindProxy = false, signin, root, log = () => {}, secure = false }) {
+export function website({ app, gift = null, about, vaultView, health = () => ({ ok: true }), behindProxy = false, signin, root, log = () => {}, secure = false }) {
   // Read once at the start, so a request can only ever name one of these files.
   const files = new Map(fs.readdirSync(root, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && TYPES[path.extname(f.name)]).map((f) => {
     const full = path.join(f.parentPath, f.name);
@@ -22,6 +22,7 @@ export function website({ app, about, vaultView, health = () => ({ ok: true }), 
   const visits = new Map();
   setInterval(() => visits.clear(), 60_000).unref();
 
+  const visitor = (req) => (behindProxy && req.headers["x-real-ip"]) || req.socket.remoteAddress;
   const owner = (req) => signin.owner(/(?:^|;\s*)koala=([^;]+)/.exec(req.headers.cookie ?? "")?.[1]) ?? (() => { throw Object.assign(new Refused("Sign in with your Solana wallet first."), { status: 401 }); })();
   const num = (q, name) => Number(q.get(name));
   const reads = {
@@ -40,6 +41,7 @@ export function website({ app, about, vaultView, health = () => ({ ok: true }), 
     "/api/vault/deposit": (b) => app.depositPlan(b),
     "/api/vault/home": (b) => app.prepareHome(b),
     "/api/card/load": (b) => app.prepareLoad(b),
+    ...(gift && { "/api/gift": (b, req) => gift.give({ address: b.address, from: visitor(req) }) }),
     "/api/submit": (b) => app.submit(b),
     "/api/card/details": (_, req) => app.cardDetails(owner(req)),
     "/api/card/freeze": (b, req) => app.freeze(owner(req), b.on === true),
@@ -71,7 +73,7 @@ export function website({ app, about, vaultView, health = () => ({ ok: true }), 
     }
     const send = (status, value) => res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(value));
     try {
-      const from = (behindProxy && req.headers["x-real-ip"]) || req.socket.remoteAddress, count = (visits.get(from) ?? 0) + 1;
+      const from = visitor(req), count = (visits.get(from) ?? 0) + 1;
       visits.set(from, count);
       if (count > PER_MINUTE) return send(429, { error: "Too many requests. Wait a minute." });
       const table = req.method === "GET" ? reads : req.method === "POST" ? writes : {};

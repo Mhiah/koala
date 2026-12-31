@@ -105,6 +105,23 @@ const BREAKS = [
   ["forget what was sent before", "web/live", "(earlier?.sent ?? earlier?.amount ?? 0) + amount", "amount"],
   ["lose the record when a deposit fails", "web/live", "put(key, earlier); throw", "put(key, null); throw"],
   ["open a vault that cannot be filled", "web/live", "if (me.gas === false)", "if (false)"],
+  ["give test ETH twice to one wallet", "app/gift", "if (given[to]) refuse(", "if (false) refuse("],
+  ["treat another spelling as another wallet", "app/gift", "const to = address.toLowerCase(),", "const to = address,"],
+  ["check the limits only before waiting", "app/gift", "const mine = line.then(async () => {\n        allow(to, who);", "const mine = line.then(async () => {"],
+  ["no limit for one connection", "app/gift", ">= GIFTS.connection)", ">= Infinity)"],
+  ["no daily limit on gifts", "app/gift", ">= GIFTS.all)", ">= Infinity)"],
+  ["give to a wallet that has ETH", "app/gift", "if (gas > 0n)", "if (false)"],
+  ["give to a wallet with no USDC", "app/gift", "if (held < 1_000_000n)", "if (false)"],
+  ["promise ETH the wallet does not have", "app/gift", "if (funds < GIFT + GAS * price)", "if (false)"],
+  ["send a gift before saving it", "app/gift", "        save();\n        // No answer", "        // No answer"],
+  ["trust the node's count alone", "app/gift", "Math.max(next, ...Object", "Math.max(next, ...[] ?? Object"],
+  ["never send a lost gift again", "app/gift", "if (used <= gift.nonce)", "if (false)"],
+  ["take a failed gift for a good one", "app/gift", "if (outcome === true)", "if (outcome !== null)"],
+  ["count every address of an IPv6 home", "app/gift", "all.slice(0, 4)", "all"],
+  ["leave the gift key readable", "app/gift", "mode: 0o600", "mode: 0o644"],
+  ["call the site unwell when gifts run low", "app/health", '...parts, ...(gift &&', '...parts, ...(gift && (await gift()) < ENOUGH.gift && { ok: false }), ...(gift &&'],
+  ["let a visitor name another connection", "app/http", "from: visitor(req)", "from: b.from"],
+  ["say test ETH came when it did not", "web/live", "if (me.gas) return;", "return;"],
   ["call it home while it is on the way", "web/money", "!m.trip?.arrived)) return", "false)) return"],
 ];
 
@@ -118,7 +135,7 @@ const copy = () => {
 };
 const TESTS = fs.readdirSync(path.join(JOB, "tests")).filter((f) => f.endsWith(".test.mjs")).map((f) => `tests/${f}`);
 // A break has to be caught by the tests of its own part: the website or the job.
-const SITE = ["tests/app.test.mjs", "tests/wallets.test.mjs", "tests/web.test.mjs"];
+const SITE = ["tests/app.test.mjs", "tests/gift.test.mjs", "tests/wallets.test.mjs", "tests/web.test.mjs"];
 const testsOf = (file) => TESTS.filter((t) => SITE.includes(t) === file.includes("/"));
 const passes = (root, tests = TESTS) => new Promise((done) => {
   spawn("node", ["--test", ...tests], { cwd: path.join(root, "job"), env: { ...process.env, KOALA_CASES: "100" }, timeout: 120_000, stdio: "ignore" }).on("exit", (code) => done(code === 0));
