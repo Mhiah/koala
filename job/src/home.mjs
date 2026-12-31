@@ -84,6 +84,8 @@ export function homeSide({ net, wallet }) {
 
   const usdcOf = (domain, address) => client(domain).readContract({ address: net.homes[domain].usdc, abi: erc20Abi, functionName: "balanceOf", args: [address] });
 
+  const gasOf = (domain, address) => client(domain).getBalance({ address });
+
   /** The USDC a finished transaction paid to `address`, or null if it paid none. */
   async function landed(domain, hash, address) {
     const c = client(domain), receipt = await c.getTransactionReceipt({ hash });
@@ -98,6 +100,7 @@ export function homeSide({ net, wallet }) {
   return {
     received,
     usdcOf,
+    gasOf,
     landed,
     send,
     lookUp,

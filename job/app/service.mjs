@@ -109,11 +109,12 @@ export function service({ net, conn, sponsor, circle, homes, vibed, state, save,
       return true;
     },
 
-    /** Reads a wallet's USDC on Base or Arbitrum. */
+    /** A wallet's USDC on Base or Arbitrum, and whether it can pay a network fee there. Null if that is not known. */
     async balance({ chain, address }) {
       homeOf(chain);
       if (!isAddress(address ?? "", { strict: false })) refuse("That is not a wallet address.");
-      return { usdc: Number(await homes.usdcOf(chain, address)) };
+      const [held, gas] = await Promise.all([homes.usdcOf(chain, address), homes.gasOf(chain, address).catch(() => null)]);
+      return { usdc: Number(held), gas: gas === null ? null : gas > 0n };
     },
 
     async quote({ chain, amount }) {
@@ -170,9 +171,10 @@ export function service({ net, conn, sponsor, circle, homes, vibed, state, save,
       return { ...order, price };
     },
 
+    /** Without an owner, the price of a first card. */
     async loadPrice({ owner, load }) {
       needCards();
-      return cardPrice(await vibed.pricing(), load, !(await firstCard(solAddress(owner).toBase58())));
+      return cardPrice(await vibed.pricing(), load, !owner || !(await firstCard(solAddress(owner).toBase58())));
     },
 
     /** The owner may send everything home at any time. */

@@ -37,7 +37,7 @@ function world({ vibed = pretendVibed(), balance = 50_000_000 } = {}) {
     sendRawTransaction: async (raw) => { if (w.refuse) throw w.refuse; w.sent.push(raw); },
   };
   const circle = { depositQuote: async () => ({ forward: 75_768, basisPoints: 1.3 }), quote: async () => 55_109n };
-  const homes = { usdcOf: async () => w.held };
+  const homes = { usdcOf: async () => w.held, gasOf: async () => { if (w.gas === undefined) throw new Error("no answer"); return w.gas; } };
   w.make = () => service({ net, conn, sponsor: w.sponsor, circle, homes, state: w.state, save: () => { w.saves++; }, clock: () => w.time * 1000,
     vibed: w.vibed && vibedSandbox({ key: "vbd_test_x", url: "https://vibed.test", fetch: w.vibed.fetch }) });
   w.app = w.make();
@@ -172,6 +172,23 @@ test("a card costs what Vibed's price list says", () => {
   assert.throws(() => cardPrice({}, 10, false), /not understood/);
 });
 
+test("the card's price is known before anyone connects, with the one-off cost of a first card", async () => {
+  const w = world(), owner = w.owner.publicKey.toBase58();
+  assert.equal((await w.app.loadPrice({ owner: null, load: 5 })).total, 15_340_000);
+  assert.equal((await w.app.loadPrice({ owner, load: 5 })).total, 15_340_000);
+  w.vibed.cards.push({ id: "pp_test_1", status: "active", client_ref: owner, last4: "7101", balance_usd: 0, bought: [] });
+  assert.equal((await w.app.loadPrice({ owner, load: 5 })).total, 5_290_000);
+});
+
+test("a balance says whether the wallet can pay a network fee, and never guesses", async () => {
+  const w = world(), ask = () => w.app.balance({ chain: 6, address: HOME });
+  assert.deepEqual(await ask(), { usdc: 100_000_000, gas: null });
+  w.gas = 0n;
+  assert.deepEqual(await ask(), { usdc: 100_000_000, gas: false });
+  w.gas = 1n;
+  assert.deepEqual(await ask(), { usdc: 100_000_000, gas: true });
+});
+
 test("a card is loaded once, and only after the vault's payment lands", async () => {
   const w = world(), vault = w.addVault();
   const made = await w.app.prepareLoad({ vault, load: 20 });
@@ -276,6 +293,8 @@ test("history tells money in, card payments and trips home apart", async () => {
     meta: { err, preTokenBalances: before === null ? [] : [{ accountIndex: 1, uiTokenAmount: { amount: String(before) } }], postTokenBalances: [{ accountIndex: 1, uiTokenAmount: { amount: String(after) } }] } });
   const chain = { in: tx(null, 50, [circleKey]), card: tx(50, 20), other: tx(20, 15), home: tx(15, 0, [circleKey]), nothing: tx(5, 5), late: null };
   assert.equal(readMove(tx(5, 9, [], { bad: 1 }), token), null);
+  // Money sent straight to the vault on Solana did not come from Base.
+  assert.deepEqual([readMove(tx(5, 9), token).bridged, readMove(tx(5, 9, [circleKey]), token).bridged], [false, true]);
   let delivered = false;
   const read = history({ loadOf: (id) => (id === "card" ? 20 : null),
     conn: { getSignaturesForAddress: async () => Object.keys(chain).map((signature) => ({ signature, err: null })), getTransaction: async (id) => chain[id] },

@@ -1,0 +1,119 @@
+// Walks through the local site from run.mjs in a real browser and checks each step:
+//
+//   node tests/journey/run.mjs                      in one terminal, freshly started
+//   PLAYWRIGHT=path/to/node_modules/ node tests/journey/check.mjs
+//
+// Playwright is not a dependency of Koala, so its place is given here. CHROME can
+// name the browser to use, and PICS a folder for a picture of every screen.
+import { createRequire } from "node:module";
+import fs from "node:fs";
+
+const { chromium } = createRequire(process.env.PLAYWRIGHT ?? import.meta.url)("playwright");
+const OUT = process.env.PICS, URL_ = "http://localhost:8790/";
+if (OUT) fs.mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch({ executablePath: process.env.CHROME });
+const page = await (await browser.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
+page.setDefaultTimeout(25_000);
+const errors = []; page.on("console", (m) => m.type() === "error" && errors.push(m.text())); page.on("pageerror", (e) => errors.push(String(e)));
+let bad = 0;
+const check = (name, ok, more = "") => { if (!ok) bad++; console.log(ok ? "ok  " : "FAIL", name, more); };
+const text = () => page.locator("#app").innerText();
+const see = (t) => page.getByText(t).first().waitFor();
+const set = (c) => page.evaluate((x) => window.testWallet.set(x), c);
+const press = (name, o = {}) => page.getByRole("button", { name, ...o }).first().click();
+const pic = async (name, phone) => {
+  await page.evaluate(() => { document.activeElement?.blur(); scrollTo(0, 0); }); await page.waitForTimeout(150);
+  if (OUT) await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true });
+  await page.setViewportSize({ width: 390, height: 800 }); await page.waitForTimeout(150);
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  check(`${name} fits a phone`, over <= 0, over);
+  if (OUT) await page.screenshot({ path: `${OUT}/${name}-phone.png`, fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 860 }); await page.waitForTimeout(100);
+};
+const step = async (name, work) => { try { await work(); } catch (e) { check(name, false, String(e).split("\n")[0]); if (OUT) await page.screenshot({ path: `${OUT}/fail-${bad}.png`, fullPage: true }); console.log((await text()).slice(0, 900)); await browser.close(); process.exit(1); } };
+
+await step("start", async () => {
+  await page.goto(URL_); await see("Get test money"); await pic("1-start");
+  await page.goto(`${URL_}#/open`); await see("Want a virtual card?");
+  check("the card's cost shows with no wallet", /costs 10\.05 USDC once.*send at least 15\.50/s.test(await text()));
+});
+await step("connect", async () => {
+  await set({ gas: false });
+  await press("Connect your wallets");
+  await page.getByRole("dialog").waitFor();
+  await press("Test wallet for Base"); await see("Connected: 0x"); await press("Test wallet for Solana");
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+  await see("Your wallet has no test ETH.");
+  await page.fill("#amount", "12"); await page.waitForTimeout(1200);
+  await press("Send 12.00 USDC");
+  await page.getByRole("alert").waitFor();
+  check("no test ETH stops it before a vault opens", /no test ETH to pay Base/.test(await page.getByRole("alert").innerText()));
+  await pic("2-open-no-eth");
+  await page.getByRole("link", { name: "Get test money" }).click(); await see("Two wallets");
+  await page.waitForTimeout(500);
+  check("the link lands on the steps", await page.evaluate(() => { const r = document.getElementById("money").getBoundingClientRect(); return r.top < innerHeight - 100 && r.bottom > 0; }));
+  await set({ gas: true });
+  await page.goto(`${URL_}#/open`); await page.waitForTimeout(1500);
+  check("the note goes once there is ETH", !/no test ETH/.test(await text()));
+  await pic("2-open");
+  await press("Send 15.50 instead"); await page.waitForTimeout(100);
+  check("the suggestion fills the amount", await page.inputValue("#amount") === "15.50");
+  await page.waitForTimeout(800); check("and says it is enough", /15\.50 is enough for one/.test(await text()));
+  await page.fill("#amount", "12"); await page.waitForTimeout(900);
+});
+await step("open and gift", async () => {
+  await press("Send 12.00 USDC"); await see("Arrived from Base");
+  await set({ gift: 1 }); await see("Added on Solana");
+  check("a Solana top-up is not called an arrival from Base", (await text()).match(/Arrived from Base/g).length === 1);
+  await pic("3-vault");
+});
+await step("card short", async () => {
+  await page.getByRole("link", { name: "Load virtual card" }).click(); await press("Show my card"); await see(/USDC short of this/);
+  await page.waitForTimeout(500);
+  check("the starting amount drops to what comes closest", /Leaves your vault\s+15\.34/.test(await text()));
+  await pic("4-card-short");
+  await page.getByRole("button", { name: /^Add [\d.]+ USDC$/ }).click();
+  await see("It joins this vault"); check("the amount is filled in", Number(await page.inputValue("#amount")) >= 2.5, await page.inputValue("#amount"));
+  await page.waitForTimeout(800); await pic("5-vault-add");
+  await press("Send USDC"); await page.waitForFunction(() => (document.body.innerText.match(/Arrived from Base/g) ?? []).length === 2, null, { timeout: 40_000 });
+});
+await step("wallet waiting", async () => {
+  await page.goto(`${URL_}#/card`); await page.getByRole("button", { name: "Approve 15.34 USDC" }).waitFor();
+  await set({ silent: true }); await press("Approve 15.34 USDC"); await see(/^Approve in Test wallet for Solana$/);
+  await page.waitForTimeout(300); await pic("6-waiting");
+  check("every button is off while it works", await page.locator("main [data-do]:not([data-do=load]):enabled").count() === 0);
+  await set({ silent: false }); await see("Loaded from your vault");
+  check("the notice goes once answered", !(await page.locator(".ask").count()));
+});
+await step("test shop", async () => {
+  const buy = page.getByRole("button", { name: "Buy something at the test shop, 2.50" });
+  await buy.waitFor(); await page.waitForFunction(() => !document.querySelector("[data-do=purchase]")?.disabled);
+  // What lost the press: the wallet says "change" with the same account, then the button is pressed.
+  const me = await page.evaluate(async () => (await (await fetch("/test/address", { method: "POST" })).json()).result);
+  await page.evaluate((a) => window.testWallet.fire("change", { accounts: [{ address: a }] }), me);
+  check("the card stays on screen", await buy.count() === 1);
+  // And a redraw between press and release.
+  const box = await buy.boundingBox();
+  await page.mouse.move(box.x + 40, box.y + 20); await page.mouse.down();
+  await page.evaluate(() => { window.dispatchEvent(new HashChangeEvent("hashchange")); }); await page.waitForTimeout(900);
+  await page.mouse.up(); await page.getByText("TEST SHOP", { exact: true }).waitFor(); await page.waitForTimeout(1500);
+  check("one press, one purchase", (await text()).match(/TEST SHOP/g).length === 1);
+  await pic("7-card");
+});
+await step("home", async () => {
+  await page.goto(`${URL_}#/vault`); await press("Send it home now"); await see(/USDC is home/); await page.waitForTimeout(500);
+  const t = await text(), n = (label) => Number(new RegExp(`${label}\\s+[−+]?([\\d.]+)`).exec(t)?.[1]);
+  const sum = n("You sent") - n("Circle's fee to Solana") + n("Added on Solana") - n("Put on your virtual card") - n("Vibed's card fees") - n("Circle's fee home");
+  check("the final sum adds up", Math.abs(sum - n("Back on Base")) < 0.03, `${sum.toFixed(2)} and ${n("Back on Base")}`);
+  await pic("8-home");
+});
+await step("no wallet", async () => {
+  const p = await (await browser.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
+  await p.route("**/wallets-in-page.js", (r) => r.fulfill({ body: "", contentType: "text/javascript" }));
+  await p.goto(`${URL_}#/open`); await p.getByRole("button", { name: "Connect wallet", exact: true }).click(); await p.getByRole("dialog").waitFor(); await p.waitForTimeout(300);
+  if (OUT) await p.screenshot({ path: `${OUT}/9-no-wallet.png` });
+  const d = await p.getByRole("dialog").innerText(); check("Rabby for Base, Phantom for Solana", /Rabby works for Base/.test(d) && /Phantom works for Solana/.test(d));
+});
+check("no errors in the console", !errors.length, errors.slice(0, 3).join(" | "));
+console.log(bad ? `${bad} FAILED` : "all passed");
+await browser.close(); process.exit(bad ? 1 : 0);

@@ -92,6 +92,19 @@ const BREAKS = [
   ["show a card that belongs to someone else", "app/sandbox", ".filter((c) => c.client_ref === owner)", ""],
   // The pages.
   ["round what someone typed", "web/money", '(?:\\.(\\d{1,6}))?$', '(?:\\.(\\d{1,6}))?'],
+  ["say USDC added on Solana came from Base", "app/history", "bridged: circle", "bridged: true"],
+  ["call an unknown fee balance empty", "app/service", ".catch(() => null)", ".catch(() => 0n)"],
+  ["suggest too little for a card", "web/money", "Math.ceil((need", "Math.floor((need"],
+  ["count money added on Solana as crossed", "web/money", "m.bridged === false ? m.amount : 0", "0"],
+  ["disturb the page when nothing changed", "web/wallets", "if (next.address === account.address) return;", ""],
+  ["disturb the page when the letters change case", "web/wallets", "if (next.toLowerCase() === known) return;", ""],
+  ["let an old question hide a new one", "web/wallets", "if (mine === asked)", "if (true)"],
+  ["wait for a wallet for ever", "web/live", "wait(PATIENCE)", "new Promise(() => {})"],
+  ["blame Solana for a late approval", "web/live", "clock() - from > LATE", "false"],
+  ["take an earlier arrival for the new one", "web/live", "arrivals(vault.moves) > left.before", "arrivals(vault.moves) > 0"],
+  ["forget what was sent before", "web/live", "(earlier?.sent ?? earlier?.amount ?? 0) + amount", "amount"],
+  ["lose the record when a deposit fails", "web/live", "put(key, earlier); throw", "put(key, null); throw"],
+  ["open a vault that cannot be filled", "web/live", "if (me.gas === false)", "if (false)"],
   ["call it home while it is on the way", "web/money", "!m.trip?.arrived)) return", "false)) return"],
 ];
 
@@ -105,7 +118,7 @@ const copy = () => {
 };
 const TESTS = fs.readdirSync(path.join(JOB, "tests")).filter((f) => f.endsWith(".test.mjs")).map((f) => `tests/${f}`);
 // A break has to be caught by the tests of its own part: the website or the job.
-const SITE = ["tests/app.test.mjs", "tests/web.test.mjs"];
+const SITE = ["tests/app.test.mjs", "tests/wallets.test.mjs", "tests/web.test.mjs"];
 const testsOf = (file) => TESTS.filter((t) => SITE.includes(t) === file.includes("/"));
 const passes = (root, tests = TESTS) => new Promise((done) => {
   spawn("node", ["--test", ...tests], { cwd: path.join(root, "job"), env: { ...process.env, KOALA_CASES: "100" }, timeout: 120_000, stdio: "ignore" }).on("exit", (code) => done(code === 0));

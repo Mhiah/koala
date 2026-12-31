@@ -10,6 +10,9 @@ export function parse(text) {
   return m ? Number(m[1]) * 1e6 + Number((m[2] ?? "").padEnd(6, "0")) : null;
 }
 
+/** What to send so that `need` reaches the vault: Circle's fee on top, rounded up to 0.10. Koala sends at least 1. */
+export const toSend = (need, fee) => Math.max(1e6, Math.ceil((need + fee) / 100_000) * 100_000);
+
 export const short = (address) => (address ? `${address.slice(0, 6)}…${address.slice(-4)}` : "");
 
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
@@ -36,7 +39,7 @@ export function whereItWent(moves) {
   const trips = moves.filter((m) => m.kind === "home");
   const known = trips.length > 0 && trips.every((m) => m.trip?.arrived && m.trip.amount != null);
   const loaded = sum("card", (m) => m.load * 1e6);
-  return { arrived: sum("in"), loaded, cardFees: sum("card") - loaded, spent: sum("spent"), left: sum("home"),
+  return { arrived: sum("in"), added: sum("in", (m) => (m.bridged === false ? m.amount : 0)), loaded, cardFees: sum("card") - loaded, spent: sum("spent"), left: sum("home"),
     home: known ? trips.reduce((total, m) => total + m.trip.amount, 0) : null, homeFee: known ? trips.reduce((total, m) => total + m.amount - m.trip.amount, 0) : null };
 }
 

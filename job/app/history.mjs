@@ -13,7 +13,9 @@ export function readMove(tx, token) {
   const change = Number(amount(tx.meta.postTokenBalances) - amount(tx.meta.preTokenBalances));
   if (!change) return null;
   const circle = keys.includes(CIRCLE.toBase58());
-  return { kind: change > 0 ? "in" : circle ? "home" : "spent", amount: Math.abs(change), time: tx.blockTime };
+  return { kind: change > 0 ? "in" : circle ? "home" : "spent", amount: Math.abs(change), time: tx.blockTime,
+    // False for USDC someone sent straight to the vault on Solana.
+    ...(change > 0 && { bridged: circle }) };
 }
 
 export function history({ conn, circle, homes, loadOf }) {

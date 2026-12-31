@@ -48,6 +48,17 @@ export function demo({ store = sessionStorage, wait = pause, clock = Date.now } 
       step(3);
       keep();
     },
+    async deposit(_, amount, step) {
+      if (!w.vault) throw new Stop("There is no vault to add to.");
+      if (amount > w.money) throw new Stop("You do not have that much.");
+      for (const i of [1, 2]) { step(i); await wait(700); }
+      w.money -= amount;
+      w.vault.balance += amount - DEPOSIT_FEE;
+      w.vault.sent += amount;
+      move("in", amount - DEPOSIT_FEE);
+      step(3);
+      keep();
+    },
     async load(load) {
       needVault();
       const cost = price(load, !w.card);

@@ -67,7 +67,7 @@ const usdc = new PublicKey(devnet.usdc);
 await sendAndConfirmTransaction(conn, new Transaction().add(makeUsdcAccount({ usdc, payer: sponsor.publicKey, holder: sponsor.publicKey })), [sponsor]);
 
 // The pretend home chain: one balance, and what each transaction did.
-const base = { held: 212_400_000n, approved: 0n, chainId: 1, account: HOME, receipts: new Map(), trips: new Map(), decline: false, failNext: false, holdBack: false, count: 0 };
+const base = { held: 212_400_000n, approved: 0n, chainId: 1, account: HOME, receipts: new Map(), trips: new Map(), decline: false, silent: false, gas: true, failNext: false, holdBack: false, count: 0 };
 const TMM = parseAbi(["function depositForBurnWithHook(uint256 amount, uint32 destinationDomain, bytes32 mintRecipient, address burnToken, bytes32 destinationCaller, uint256 maxFee, uint32 minFinalityThreshold, bytes hookData)"]);
 const FORWARD = 75_768n, HOME_FEE = 55_109n;
 
@@ -88,6 +88,8 @@ async function send({ from, to, data }) {
     const arrive = async () => {
       while (base.holdBack) await pause(500);
       const mint = createMintToInstruction(usdc, new PublicKey(Buffer.from(recipient.slice(2), "hex")), printer.publicKey, amount - FORWARD - (amount * 13n) / 100_000n);
+      // Real deliveries go through Circle's program, which is how the history knows them.
+      mint.keys.push({ pubkey: CIRCLE, isSigner: false, isWritable: false });
       await sendAndConfirmTransaction(conn, new Transaction().add(mint), [printer]);
     };
     setTimeout(() => arrive().catch((e) => log("delivery", e.message)), 5000);
@@ -118,6 +120,7 @@ const circle = {
 };
 const homes = {
   usdcOf: async (_, address) => (address.toLowerCase() === HOME ? base.held : 0n),
+  gasOf: async () => (base.gas ? 1n : 0n),
   received: async (_, nonce) => { const t = base.trips.get(nonce); if (Date.now() < t.at) return false; if (!t.paid) { t.paid = true; base.held += t.amount; } base.last = t; return true; },
   landed: async () => ({ amount: Number(base.last.amount), time: Math.floor(Date.now() / 1000) }),
 };
@@ -139,15 +142,17 @@ const secret = createPrivateKey({ key: Buffer.concat([Buffer.from("302e020100300
 const wallet = {
   "/test/evm": async ({ method, params }) => evm[method]?.(params) ?? null,
   "/test/address": () => owner.publicKey.toBase58(),
-  "/test/sign": ({ tx }) => {
+  "/test/sign": async ({ tx }) => {
+    while (base.silent) await pause(300);
     if (base.decline) throw Object.assign(new Error("User rejected the request."), { code: 4001 });
     const t = Transaction.from(Buffer.from(tx, "base64"));
     t.partialSign(owner);
     return t.serialize().toString("base64");
   },
   "/test/message": ({ text }) => sign(null, Buffer.from(text, "base64"), secret).toString("base64"),
-  // Lets a tester make things go wrong: {"decline":true}, {"failNext":true}, {"holdBack":true}, {"account":"other"}.
-  "/test/set": (change) => { if (change.account) change.account = change.account === "other" ? OTHER : HOME; if ("vibedDown" in change) world.down = change.vibedDown; Object.assign(base, change); return Object.fromEntries(["held", "approved", "account", "chainId", "count"].map((k) => [k, String(base[k])])); },
+  // Lets a tester make things go wrong: {"decline":true}, {"failNext":true}, {"holdBack":true}, {"silent":true}, {"gas":false}, {"account":"other"}.
+  // {"gift":5} puts USDC straight into the newest vault on Solana.
+  "/test/set": async (change) => { if (change.account) change.account = change.account === "other" ? OTHER : HOME; if ("vibedDown" in change) world.down = change.vibedDown; if (change.gift) { const [v] = await app.vaults({ owner: owner.publicKey.toBase58() }); const { token } = await app.readVault(v.address); await sendAndConfirmTransaction(conn, new Transaction().add(createMintToInstruction(usdc, new PublicKey(token), printer.publicKey, change.gift * 1e6)), [printer]); } Object.assign(base, change); return Object.fromEntries(["held", "approved", "account", "chainId", "count"].map((k) => [k, String(base[k])])); },
 };
 http.createServer(async (req, res) => {
   if (!wallet[req.url]) return site.emit("request", req, res);

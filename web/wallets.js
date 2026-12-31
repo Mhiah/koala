@@ -25,33 +25,45 @@ export const found = () => ({ evm: [...evm.values()], solana: [...solana.values(
 /** Something the person decided or must fix. The words are shown as they are. */
 export class Stop extends Error {}
 const declined = (error) => error?.code === 4001 || /reject|declin|denied|cancel/i.test(error?.message ?? "");
-const asking = async (work) => {
-  try { return await work(); } catch (error) { throw declined(error) ? new Stop("You declined in your wallet, so nothing was sent.") : error; }
+// The page is told while a wallet has a question open, because its window can
+// be hidden and some wallets never answer.
+let asked = 0, hear = () => {};
+export const onAsking = (then) => { hear = then; };
+const asking = async (name, what, work) => {
+  const mine = ++asked;
+  hear({ name, what });
+  try { return await work(); } catch (error) { throw declined(error) ? new Stop("You declined in your wallet, so nothing was sent.") : error; } finally { if (mine === asked) hear(null); }
 };
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 export async function connectEvm(id, onChange) {
-  const { provider } = evm.get(id);
-  const [address] = await asking(() => provider.request({ method: "eth_requestAccounts" }));
+  const { provider, name } = evm.get(id);
+  const [address] = await asking(name, "connect", () => provider.request({ method: "eth_requestAccounts" }));
   if (!address) throw new Stop("That wallet shared no address.");
-  provider.on?.("accountsChanged", ([next]) => onChange(next ?? null));
+  // Wallets also announce this when nothing changed, often after an approval.
+  let known = address.toLowerCase();
+  provider.on?.("accountsChanged", ([next = ""]) => {
+    if (next.toLowerCase() === known) return;
+    known = next.toLowerCase();
+    onChange(next || null);
+  });
   return {
     address,
     async use({ chainId, network, rpc, explorer }) {
       const hex = `0x${chainId.toString(16)}`;
       if (Number(await provider.request({ method: "eth_chainId" })) === chainId) return;
       try {
-        await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] });
+        await asking(name, "switch", () => provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] }));
       } catch (error) {
-        if (declined(error)) throw new Stop(`Koala needs your wallet on ${network}. Nothing was sent.`);
-        await asking(() => provider.request({ method: "wallet_addEthereumChain", params: [{ chainId: hex, chainName: network, rpcUrls: [rpc], blockExplorerUrls: [explorer], nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 } }] }));
+        if (error instanceof Stop) throw new Stop(`Koala needs your wallet on ${network}. Nothing was sent.`);
+        await asking(name, "switch", () => provider.request({ method: "wallet_addEthereumChain", params: [{ chainId: hex, chainName: network, rpcUrls: [rpc], blockExplorerUrls: [explorer], nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 } }] }));
       }
       if (Number(await provider.request({ method: "eth_chainId" })) !== chainId) throw new Stop(`Switch your wallet to ${network}, then try again.`);
     },
     async send(from, { to, data }) {
       const [current] = await provider.request({ method: "eth_accounts" });
       if (current?.toLowerCase() !== from.toLowerCase()) throw new Stop("Your wallet is on a different account now. Switch back, then try again. Nothing was sent.");
-      return asking(() => provider.request({ method: "eth_sendTransaction", params: [{ from, to, data }] }));
+      return asking(name, "send", () => provider.request({ method: "eth_sendTransaction", params: [{ from, to, data }] }));
     },
     /** True if it worked, false if it failed, null if that is not known yet. */
     async outcome(hash, seconds = 120) {
@@ -69,21 +81,27 @@ const toBytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 const toText = (bytes) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
 
 export async function connectSolana(id, onChange) {
-  const { wallet } = solana.get(id);
-  const { accounts } = await asking(() => wallet.features["standard:connect"].connect());
+  const { wallet, name } = solana.get(id);
+  const { accounts } = await asking(name, "connect", () => wallet.features["standard:connect"].connect());
   let account = accounts[0];
   if (!account) throw new Stop("That wallet shared no address.");
-  wallet.features["standard:events"]?.on("change", ({ accounts: next }) => { if (next) { account = next[0]; onChange(account?.address ?? null); } });
+  wallet.features["standard:events"]?.on("change", ({ accounts }) => {
+    if (!accounts) return;
+    const next = accounts[0] ?? {};
+    if (next.address === account.address) return;
+    account = next;
+    onChange(account.address ?? null);
+  });
   return {
     address: account.address,
     async sign(tx) {
-      const [{ signedTransaction }] = await asking(() => wallet.features["solana:signTransaction"].signTransaction({ account, chain: "solana:devnet", transaction: toBytes(tx) }));
+      const [{ signedTransaction }] = await asking(name, "approve", () => wallet.features["solana:signTransaction"].signTransaction({ account, chain: "solana:devnet", transaction: toBytes(tx) }));
       return toText(signedTransaction);
     },
     async signMessage(text) {
       const feature = wallet.features["solana:signMessage"];
       if (!feature) throw new Stop("That wallet cannot sign messages, so your card cannot be shown.");
-      const [{ signature }] = await asking(() => feature.signMessage({ account, message: new TextEncoder().encode(text) }));
+      const [{ signature }] = await asking(name, "sign", () => feature.signMessage({ account, message: new TextEncoder().encode(text) }));
       return toText(signature);
     },
   };
