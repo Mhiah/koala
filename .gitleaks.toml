@@ -2,6 +2,9 @@
 useDefault = true
 
 [[allowlists]]
-description = "Circle's public TokenMessengerV2 contract address on EVM testnets"
+description = "Public testnet addresses: Circle's TokenMessengerV2 and devnet USDC"
 regexTarget = "secret"
-regexes = ['''^0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA$''']
+regexes = [
+  '''^0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA$''',
+  '''^4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU$''',
+]
