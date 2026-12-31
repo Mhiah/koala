@@ -1,0 +1,12 @@
+{"time":"2026-12-31T04:10:00.232Z","event":"returned","vault":"CUW9nTLJUEMEnyKAfMkYCrizHge7qCSiCFqmZYdk4Rm","amount":"100000","fee":"0","tx":"5KFS5ssPiCh3FaHERrqbX5utcVYsiWKuqa4XAauqwChtWYpoXMMj8tWtxZMyvPkL4Kv4LEuBqyC5x7vyvL817DDA"}
+{"time":"2026-12-31T04:10:00.235Z","event":"round","due":1,"pending":0}
+{"time":"2026-12-31T04:10:06.859Z","event":"returned","vault":"CUW9nTLJUEMEnyKAfMkYCrizHge7qCSiCFqmZYdk4Rm","amount":"100000","fee":"0","tx":"3oJPuTb2RhfY7rrVeUqJwxQds8jVC4Xd67gabV7UqKEja7iDXtWYzuYEBvFArz4GBSdG3oQ1U2EDNeJhv4pbY1oC"}
+{"time":"2026-12-31T04:10:07.173Z","event":"wait","signature":"5KFS5ssPiCh3FaHERrqbX5utcVYsiWKuqa4XAauqwChtWYpoXMMj8tWtxZMyvPkL4Kv4LEuBqyC5x7vyvL817DDA","why":"Circle has not signed it yet"}
+{"time":"2026-12-31T04:10:07.174Z","event":"round","due":1,"pending":1}
+{"time":"2026-12-31T04:10:11.854Z","event":"limit","vault":"CUW9nTLJUEMEnyKAfMkYCrizHge7qCSiCFqmZYdk4Rm","amount":"100000","until":1798776469}
+{"time":"2026-12-31T04:10:12.118Z","event":"wait","signature":"5KFS5ssPiCh3FaHERrqbX5utcVYsiWKuqa4XAauqwChtWYpoXMMj8tWtxZMyvPkL4Kv4LEuBqyC5x7vyvL817DDA","why":"Circle has not signed it yet"}
+{"time":"2026-12-31T04:10:12.380Z","event":"wait","signature":"3oJPuTb2RhfY7rrVeUqJwxQds8jVC4Xd67gabV7UqKEja7iDXtWYzuYEBvFArz4GBSdG3oQ1U2EDNeJhv4pbY1oC","why":"Circle has not signed it yet"}
+{"time":"2026-12-31T04:10:12.382Z","event":"round","due":1,"pending":2}
+{"time":"2026-12-31T04:11:05.567Z","event":"delivered","vault":"CUW9nTLJUEMEnyKAfMkYCrizHge7qCSiCFqmZYdk4Rm","signature":"5KFS5ssPiCh3FaHERrqbX5utcVYsiWKuqa4XAauqwChtWYpoXMMj8tWtxZMyvPkL4Kv4LEuBqyC5x7vyvL817DDA","amount":"100000","reason":"INSUFFICIENT_FEE","tx":"0xef5d338e3f4b75e5405d839509aea9a68b760282c3858da412deb9fb4a2a63e1"}
+{"time":"2026-12-31T04:11:09.676Z","event":"delivered","vault":"CUW9nTLJUEMEnyKAfMkYCrizHge7qCSiCFqmZYdk4Rm","signature":"3oJPuTb2RhfY7rrVeUqJwxQds8jVC4Xd67gabV7UqKEja7iDXtWYzuYEBvFArz4GBSdG3oQ1U2EDNeJhv4pbY1oC","amount":"100000","reason":"INSUFFICIENT_FEE","tx":"0x29a9d6a207550bbda9a10ff7d3c779ffb63067ca13be967889ed3177f8943363"}
+{"time":"2026-12-31T04:11:09.678Z","event":"round","due":1,"pending":0}

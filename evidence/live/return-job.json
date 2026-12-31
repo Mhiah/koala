@@ -1,0 +1,94 @@
+{
+  "checks": [
+    {
+      "name": "ordinary vault opened with 1 USDC",
+      "pass": true,
+      "detail": "https://explorer.solana.com/tx/343koRD4FWtF6561HxoMwUmhzkkfnffP7Lr8NjoLVjSTZNH1Xob758ru6HdN4wj5qs9ezHqFCk1yLzT85ecJ5NdY?cluster=devnet"
+    },
+    {
+      "name": "low cap vault opened with 1 USDC",
+      "pass": true,
+      "detail": "https://explorer.solana.com/tx/3376yyjYUjKAaUxgb2e7nidkNotUsjUCEkyPs7swTHaZYtEJhzvvJtrx7JNbCbwLbmHHFZNy5tuDbqBw9JYFEzVb?cluster=devnet"
+    },
+    {
+      "name": "griefed vault opened with 1 USDC",
+      "pass": true,
+      "detail": "https://explorer.solana.com/tx/VU2QNXfiPFSWEaDVo538mo9geEATnNgyU96JqDUeLiAtVBJNRxPbMGqyTChjR6DGiUk47mho9ZrTbbeJo5mKpiP?cluster=devnet"
+    },
+    {
+      "name": "a stranger returned the griefed vault with a zero fee",
+      "pass": true,
+      "detail": "https://explorer.solana.com/tx/3FSMQhAnBuMiwjxwsfh8LwmipDVJL8ij9c9t3kkPHQ9p8C4i5tNJHfGhRZBwv3mWM9kqHD4WUzm4CuLR9u1aX9UA?cluster=devnet"
+    },
+    {
+      "name": "ordinary: reached home, delivered by Circle",
+      "pass": true,
+      "detail": "0.910913 USDC https://sepolia.arbiscan.io/tx/0x4770d5fdf18c1c0f79dbc2fe3cf5e592ff7cbd08f971516edbe5cae1454a191f"
+    },
+    {
+      "name": "low cap: reached home, delivered by the job",
+      "pass": true,
+      "detail": "1 USDC https://sepolia.arbiscan.io/tx/0xcc3f34c634825ef0cb710a40e1caf68fa0aa8fa3dcd71315743a7a0148588bc4"
+    },
+    {
+      "name": "griefed: reached home, delivered by the job",
+      "pass": true,
+      "detail": "1 USDC https://sepolia.basescan.org/tx/0x2a959389b880f039028cd0069d907dc0c4a73a57334c7dde6709777e9b16d15e"
+    },
+    {
+      "name": "the job's wallet held no ETH",
+      "pass": true
+    },
+    {
+      "name": "after three paid returns in a day, the job stops paying for that vault",
+      "pass": true,
+      "detail": "0.1 USDC waits in the vault until 2027-01-01T04:07:49.000Z"
+    }
+  ],
+  "network": "devnet / Base Sepolia / Arbitrum Sepolia (test money)",
+  "startedAt": "2026-12-31T03:22:33.988Z",
+  "vaults": {
+    "ordinary": {
+      "vault": "4T2ggJfks7B3c1aKYWXxzyZvt79dbahocypa1qEkvi1x",
+      "chain": 3,
+      "feeCap": 200000,
+      "returnAt": 1798689213,
+      "amount": 1000000,
+      "openTx": "https://explorer.solana.com/tx/343koRD4FWtF6561HxoMwUmhzkkfnffP7Lr8NjoLVjSTZNH1Xob758ru6HdN4wj5qs9ezHqFCk1yLzT85ecJ5NdY?cluster=devnet",
+      "returnTx": "https://explorer.solana.com/tx/56rfj9se3qvzHzAqmuca883gbA2RYKVkUjXxLk7cEc63LcxwgcmjTzGJXQFH926HWWHDFhi92xgPGftjutKQkKrx?cluster=devnet",
+      "fee": "89087",
+      "deliveredBy": "Circle",
+      "arrivedTx": "https://sepolia.arbiscan.io/tx/0x4770d5fdf18c1c0f79dbc2fe3cf5e592ff7cbd08f971516edbe5cae1454a191f",
+      "arrived": 910913
+    },
+    "low cap": {
+      "vault": "CUW9nTLJUEMEnyKAfMkYCrizHge7qCSiCFqmZYdk4Rm",
+      "chain": 3,
+      "feeCap": 10000,
+      "returnAt": 1798689213,
+      "amount": 1000000,
+      "openTx": "https://explorer.solana.com/tx/3376yyjYUjKAaUxgb2e7nidkNotUsjUCEkyPs7swTHaZYtEJhzvvJtrx7JNbCbwLbmHHFZNy5tuDbqBw9JYFEzVb?cluster=devnet",
+      "returnTx": "https://explorer.solana.com/tx/3pWVysgaA6sEawiTYULyDf1SVGcpKEDWd5vTb6DuUNU4Lzkzdt8TaujFPrhZtEoLbftgXYoDutgX7gwZg2Yqt6Az?cluster=devnet",
+      "fee": "0",
+      "deliveredBy": "job",
+      "arrivedTx": "https://sepolia.arbiscan.io/tx/0xcc3f34c634825ef0cb710a40e1caf68fa0aa8fa3dcd71315743a7a0148588bc4",
+      "arrived": 1000000
+    },
+    "griefed": {
+      "vault": "FiJVUdoNrZUd81zYyHwBeL2kmyn6pjjiiGP9FTnYQwbJ",
+      "chain": 6,
+      "feeCap": 200000,
+      "returnAt": 1798689213,
+      "amount": 1000000,
+      "openTx": "https://explorer.solana.com/tx/VU2QNXfiPFSWEaDVo538mo9geEATnNgyU96JqDUeLiAtVBJNRxPbMGqyTChjR6DGiUk47mho9ZrTbbeJo5mKpiP?cluster=devnet",
+      "griefTx": "https://explorer.solana.com/tx/3FSMQhAnBuMiwjxwsfh8LwmipDVJL8ij9c9t3kkPHQ9p8C4i5tNJHfGhRZBwv3mWM9kqHD4WUzm4CuLR9u1aX9UA?cluster=devnet",
+      "returnTx": "https://explorer.solana.com/tx/3FSMQhAnBuMiwjxwsfh8LwmipDVJL8ij9c9t3kkPHQ9p8C4i5tNJHfGhRZBwv3mWM9kqHD4WUzm4CuLR9u1aX9UA?cluster=devnet",
+      "fee": "0",
+      "deliveredBy": "job",
+      "arrivedTx": "https://sepolia.basescan.org/tx/0x2a959389b880f039028cd0069d907dc0c4a73a57334c7dde6709777e9b16d15e",
+      "arrived": 1000000
+    }
+  },
+  "jobWallet": "0x2f14f49063C869D735A420980f3A2D28D440c907",
+  "commit": "f4b87a670ba75c60b9b5cb39a1f551716d80dd15"
+}
