@@ -12,7 +12,7 @@ A time-boxed Solana card for people whose USDC is on another chain. Money you do
 
 Send USDC from Base or Arbitrum and pick a return date. Load a virtual card if you like. When the date comes, what is left goes back to the wallet it came from. You need no SOL, because Koala pays the Solana fees.
 
-The app runs on test networks only. Its virtual cards come from Vibed's sandbox, so they cannot pay in real shops. A [full trip through the app](evidence/live/app-trip.json) ran on the public test networks: 17.00 USDC left Base, 16.91 reached the vault, 15.34 paid for a virtual card with 5.00 on it and 1.52 came home. **Try the demo** needs no wallet and uses pretend money, and it ends with links to a real trip on the public test networks.
+The app runs on test networks only. Its virtual cards come from Vibed's sandbox, so they cannot pay in real shops. A [full trip through the app](evidence/live/app-trip.json) ran on the public test networks: 17.00 USDC left Base, 16.91 reached the vault, 15.34 paid for a virtual card with 5.00 on it and 1.52 came home. On the live site, [another trip](evidence/live/hosted-trip.json) was left alone until its return date, and the return job sent the rest back to Base by itself 57 seconds after it was due. **Try the demo** needs no wallet and uses pretend money, and it ends with links to a real trip on the public test networks.
 
 ## The vault
 

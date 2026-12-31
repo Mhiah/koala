@@ -28,7 +28,7 @@
 | Hosting | `job/tests/app.test.mjs`, and the package is built on every push | One busy visitor does not lock out others, the site reports a low wallet or a stopped job, and it refuses to run without a disk |
 | App pages | `job/tests/web.test.mjs` | Amounts are never rounded, and money is called home only when the home chain says so |
 | App journey | `job/tests/journey/run.mjs`, by hand in a browser | Every step works together on a local Solana, with the real vault program and copies of Circle's. Base, Circle's delivery, Vibed and the wallets are pretend. |
-| Live app | `job/tests/journey/live.mjs`, by hand in a browser | The real app opens a vault, receives USDC from Base, loads a card and sends the rest home on public test networks. The result is read back from both chains. Only the wallets' approval buttons are stand-ins. |
+| Live app | `job/tests/journey/live.mjs`, by hand in a browser | The real app opens a vault, receives USDC from Base, loads a card and sends the rest home on public test networks. The result is read back from both chains. Only the wallets' approval buttons are stand-ins. With `KOALA_SITE` it does the same on the live site, where the return job has to send the rest home by itself. |
 | Vibed's sandbox | `scripts/live/sandbox-card.mjs` | The card code works with Vibed's real sandbox: paying, loading, buying, freezing and topping up |
 | Live | `scripts/live/round-trip.mjs` | The deployed program works on public test networks |
 

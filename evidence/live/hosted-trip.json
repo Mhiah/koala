@@ -1,0 +1,53 @@
+{
+  "mode": "live, public test networks and Vibed's sandbox",
+  "site": "https://koala-vault.up.railway.app",
+  "date": "2026-12-31T12:57:59.109Z",
+  "wallets": "test wallets that approve automatically",
+  "vault": "Efv2qgFG5NQ5p6WfLEY98ii2GsBopm1N715E9dWXrXAX",
+  "checks": [
+    {
+      "name": "the vault belongs to the test wallet and returns to its Base address",
+      "pass": true,
+      "detail": "https://explorer.solana.com/address/Efv2qgFG5NQ5p6WfLEY98ii2GsBopm1N715E9dWXrXAX?cluster=devnet"
+    },
+    {
+      "name": "the vault is empty",
+      "pass": true
+    },
+    {
+      "name": "the return job sent it home by itself, after the date",
+      "pass": true,
+      "detail": "57 seconds after it was due"
+    },
+    {
+      "name": "the vault was opened",
+      "pass": true,
+      "detail": "https://explorer.solana.com/tx/4aKUsttUvcA9k2fDpZ3wCxDuhj2GJTU6jstEJDfbqi33QjqcfRbDkhXSGNBrrLfkkEyQtm2BPkWE3uwU2rGjEV6u?cluster=devnet"
+    },
+    {
+      "name": "the deposit left Base",
+      "pass": true,
+      "detail": "5.8 USDC, https://sepolia.basescan.org/tx/0x74077127c4afa1dda27267ffb353d30939facc04fa486439b11de29de0ba4800"
+    },
+    {
+      "name": "it reached the vault, less Circle's fee",
+      "pass": true,
+      "detail": "5.71534 USDC, https://explorer.solana.com/tx/42VrHLKu5k6s6axQh63FjSQY6eMoNyoMQR5tKvRysKFyoWPsAUmZ2Hqcscm35YsJ4NFj5Lqa4C6mgFAJv2egW5jW?cluster=devnet"
+    },
+    {
+      "name": "loading the card took exactly the price shown",
+      "pass": true,
+      "detail": "5.29 USDC for 5 on the card, https://explorer.solana.com/tx/5cJVdBrFUuavnrkVDkE2SdLmbAPiuW2M8QSmzRevAj8Ztrows1CwUuQjzifBcCJXiexbRWtJ7dtusibpBKXjFvVe?cluster=devnet"
+    },
+    {
+      "name": "everything left went home",
+      "pass": true,
+      "detail": "0.42534 USDC, https://explorer.solana.com/tx/2YJB8QnZTBZH4UCuFjNxRaGvddwxHSEZBEkCA29C6riXEsyQ69nzY8auCeGt7roX5Az63YAs1oBsBeQzaYZgBhUA?cluster=devnet"
+    },
+    {
+      "name": "it reached the home address on Base",
+      "pass": true,
+      "detail": "0.367277 USDC, https://sepolia.basescan.org/tx/0xde6ffd270e4c3ffe14751f1c6550e00237b1a3d3f52c0bc14ef18f5c208bf7c3"
+    }
+  ]
+}
