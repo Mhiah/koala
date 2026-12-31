@@ -1,13 +1,13 @@
 // Sets up and checks the return job on the test networks. The job itself is run
 // separately with src/main.mjs, so what is checked here is its real output.
 //
-//   node live.mjs open | fund | grief | check
+//   node live.mjs open | fund | grief | check | limit
 //
 // Throwaway keys live in ~/.config/koala-dev, outside the repo.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ComputeBudgetProgram, Connection, Keypair, PublicKey, SystemProgram, Transaction, TransactionInstruction, sendAndConfirmTransaction } from "@solana/web3.js";
 import { createAssociatedTokenAccountIdempotentInstruction, createTransferInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
@@ -99,7 +99,7 @@ const steps = {
 
   async check() {
     run.commit = execSync("git rev-parse HEAD", { cwd: ROOT }).toString().trim();
-    const events = fs.readFileSync(LOG, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+    const events = fs.readFileSync(LOG, "utf8").split("\n").filter((line) => line.startsWith("{")).map((line) => JSON.parse(line));
     for (const [name, v] of Object.entries(run.vaults)) {
       const about = (event) => events.find((e) => e.event === event && e.vault === v.vault);
       const byJob = about("delivered"), arrived = byJob ?? about("home"), returned = about("returned");
@@ -116,6 +116,34 @@ const steps = {
     }
     const eth = await Promise.all([6, 3].map((d) => evm(d).getBalance({ address: jobWallet.address })));
     check("the job's wallet held no ETH", eth.every((b) => b === 0n));
+  },
+
+  // Refills a vault the job has already returned once today, until the job
+  // should stop paying for it. Uses the job's own saved state.
+  async limit() {
+    const v = run.vaults["low cap"], LIMIT_LOG = LOG.replace(".log", "-limit.log");
+    const token = getAssociatedTokenAddressSync(usdc, new PublicKey(v.vault), true);
+    const from = getAssociatedTokenAddressSync(usdc, sponsor.publicKey);
+    const held = async () => Number((await conn.getTokenAccountBalance(token)).value.amount);
+    const round = () => {
+      const out = spawnSync("node", ["src/main.mjs", "--once"], { encoding: "utf8", env: process.env, timeout: 300_000 }).stdout;
+      fs.appendFileSync(LIMIT_LOG, out);
+      return out.split("\n").filter((line) => line.startsWith("{")).map((line) => JSON.parse(line)).filter((e) => e.vault === v.vault);
+    };
+    fs.writeFileSync(LIMIT_LOG, "");
+    let paid = 1;
+    for (let i = 0; i < 3; i++) {
+      const refill = await sendAndConfirmTransaction(conn, new Transaction().add(createTransferInstruction(from, token, sponsor.publicKey, 100_000)), [sponsor]);
+      const events = round();
+      const returned = events.find((e) => e.event === "returned"), stopped = events.find((e) => e.event === "limit");
+      console.log(`refill ${i + 1} ${solTx(refill)}: ${returned ? `returned ${solTx(returned.tx)}` : stopped ? "limit" : JSON.stringify(events)}`);
+      if (returned) paid += 1;
+      if (i < 2 || !stopped) continue;
+      check("after three paid returns in a day, the job stops paying for that vault", paid === 3 && (await held()) === 100_000,
+        `0.1 USDC waits in the vault until ${new Date(stopped.until * 1000).toISOString()}`);
+      return;
+    }
+    check("after three paid returns in a day, the job stops paying for that vault", false, `${paid} paid`);
   },
 };
 if (!Object.hasOwn(steps, process.argv[2])) throw new Error("unknown step");
