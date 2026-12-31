@@ -100,6 +100,15 @@ export function service({ net, conn, sponsor, circle, homes, vibed, state, save,
   const needCards = () => vibed ?? refuse("Virtual cards are switched off in this copy of Koala.");
 
   const self = {
+    /** Makes the account that card payments go to, once. True if it had to. */
+    async prepareTill() {
+      if (await conn.getAccountInfo(till)) return false;
+      const tx = new Transaction({ feePayer: sponsor.publicKey, ...(await conn.getLatestBlockhash()) }).add(makeUsdcAccount({ usdc, payer: sponsor.publicKey, holder: sponsor.publicKey }));
+      tx.sign(sponsor);
+      await conn.sendRawTransaction(tx.serialize());
+      return true;
+    },
+
     /** Reads a wallet's USDC on Base or Arbitrum. */
     async balance({ chain, address }) {
       homeOf(chain);

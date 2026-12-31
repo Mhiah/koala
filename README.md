@@ -25,6 +25,7 @@ The job has no special power. It can only do what any stranger can, so if it is 
 - [How it works and why](docs/architecture.md)
 - [What is tested, and what is not](docs/testing.md)
 - [Security self-review](docs/security.md)
+- [How to host it](docs/hosting.md)
 
 ## Run the tests
 

@@ -9,6 +9,7 @@ import { createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAd
 import { Keypair, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 import bs58 from "bs58";
 import { decodeFunctionData, erc20Abi, parseAbi } from "viem";
+import { ENOUGH, health } from "../app/health.mjs";
 import { history, readMove } from "../app/history.mjs";
 import { website } from "../app/http.mjs";
 import { vibedSandbox } from "../app/sandbox.mjs";
@@ -30,6 +31,7 @@ function world({ vibed = pretendVibed(), balance = 50_000_000 } = {}) {
     getBalance: async () => w.sol,
     getLatestBlockhash: async () => ({ blockhash: bs58.encode(new Uint8Array(32).fill(w.height)), lastValidBlockHeight: w.height + 150 }),
     getBlockHeight: async () => w.height,
+    getAccountInfo: async (k) => w.accounts.get(k.toBase58()) ?? null,
     getMultipleAccountsInfo: async (keys) => keys.map((k) => w.accounts.get(k.toBase58()) ?? null),
     getSignatureStatuses: async (ids) => ({ value: ids.map((id) => w.statuses.get(id) ?? null) }),
     sendRawTransaction: async (raw) => { if (w.refuse) throw w.refuse; w.sent.push(raw); },
@@ -384,4 +386,59 @@ test("the card's list shows purchases with their sign, and not the loads", async
   assert.deepEqual((await w.app.card(owner)).purchases, []);
   const { balance, purchases } = await w.app.testPurchase(owner);
   assert.deepEqual([balance, purchases.map((p) => [p.what, p.amount, p.status])], [17_500_000, [["TEST SHOP", -2_500_000, "success"]]]);
+});
+
+const visit = async (options, work) => {
+  const server = website({ app: {}, about: { cards: true }, vaultView: null, signin: signIn(), root: fileURLToPath(new URL("../../web", import.meta.url)), ...options });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  try { await work((path, headers) => fetch(`http://127.0.0.1:${server.address().port}${path}`, { headers })); } finally { server.close(); server.closeAllConnections(); }
+};
+
+test("behind a host, one busy visitor does not lock out the others", async () => {
+  await visit({ behindProxy: true }, async (ask) => {
+    let last;
+    for (let i = 0; i < 250; i++) last = await ask("/api/about", { "x-real-ip": "203.0.113.1" });
+    assert.equal(last.status, 429);
+    assert.equal((await ask("/api/about", { "x-real-ip": "203.0.113.2" })).status, 200);
+  });
+});
+
+test("without a host in front, a visitor cannot pretend to be someone new", async () => {
+  await visit({}, async (ask) => {
+    let last;
+    for (let i = 0; i < 250; i++) last = await ask("/api/about", { "x-real-ip": `203.0.113.${i}` });
+    assert.equal(last.status, 429);
+  });
+});
+
+test("the site says when it needs its owner, and never guesses", async () => {
+  let time = 1e12, sol = ENOUGH.sol, usdc = ENOUGH.usdc, heard = time, reads = 0;
+  const well = health({ clock: () => time, sol: async () => { reads++; return sol; }, usdc: { Base: async () => usdc }, heard: () => { if (heard === null) throw new Error("no file"); return heard; } });
+  const later = async (ms = 60_000) => { time += ms; return well(); };
+  assert.deepEqual(await well(), { ok: true, feeWallet: "ok", deliveryBase: "ok", returnJob: "ok" });
+  await Promise.all([well(), well()]);
+  assert.equal(reads, 1);
+  sol = ENOUGH.sol - 1; heard = time;
+  assert.deepEqual(await later(), { ok: false, feeWallet: "low", deliveryBase: "ok", returnJob: "ok" });
+  sol = ENOUGH.sol; usdc = ENOUGH.usdc - 1n;
+  assert.deepEqual(await later(), { ok: false, feeWallet: "ok", deliveryBase: "low", returnJob: "ok" });
+  usdc = ENOUGH.usdc;
+  assert.equal((await later(ENOUGH.quietMs)).returnJob, "stopped");
+  heard = null;
+  assert.deepEqual(await later(), { ok: false, feeWallet: "ok", deliveryBase: "ok", returnJob: "unknown" });
+  await visit({ health: well }, async (ask) => {
+    assert.equal((await ask("/api/health")).status, 503);
+    heard = time += 60_000;
+    assert.equal((await ask("/api/health")).status, 200);
+  });
+});
+
+test("the account card payments go to is made once", async () => {
+  const w = world(), till = usdcAccount(usdc, w.sponsor.publicKey);
+  assert.equal(await w.app.prepareTill(), true);
+  const [made] = Transaction.from(w.sent[0]).instructions;
+  assert.deepEqual([w.sent.length, made.keys[1].pubkey.equals(till), Transaction.from(w.sent[0]).verifySignatures()], [1, true, true]);
+  w.accounts.set(till.toBase58(), { data: Buffer.alloc(165) });
+  assert.equal(await w.app.prepareTill(), false);
+  assert.equal(w.sent.length, 1);
 });

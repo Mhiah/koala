@@ -12,7 +12,8 @@ const HEADERS = {
 };
 const PER_MINUTE = 240;
 
-export function website({ app, about, vaultView, signin, root, log = () => {}, secure = false }) {
+/** `behindProxy` only where a host puts the visitor's address in X-Real-IP. Anyone could write it themselves elsewhere. */
+export function website({ app, about, vaultView, health = () => ({ ok: true }), behindProxy = false, signin, root, log = () => {}, secure = false }) {
   // Read once at the start, so a request can only ever name one of these files.
   const files = new Map(fs.readdirSync(root, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && TYPES[path.extname(f.name)]).map((f) => {
     const full = path.join(f.parentPath, f.name);
@@ -25,6 +26,7 @@ export function website({ app, about, vaultView, signin, root, log = () => {}, s
   const num = (q, name) => Number(q.get(name));
   const reads = {
     "/api/about": () => about,
+    "/api/health": () => health(),
     "/api/balance": (q) => app.balance({ chain: num(q, "chain"), address: q.get("address") }),
     "/api/quote": (q) => app.quote({ chain: num(q, "chain"), amount: num(q, "amount") }),
     "/api/vaults": (q) => app.vaults({ owner: q.get("owner") }),
@@ -69,12 +71,15 @@ export function website({ app, about, vaultView, signin, root, log = () => {}, s
     }
     const send = (status, value) => res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(value));
     try {
-      const from = req.socket.remoteAddress, count = (visits.get(from) ?? 0) + 1;
+      const from = (behindProxy && req.headers["x-real-ip"]) || req.socket.remoteAddress, count = (visits.get(from) ?? 0) + 1;
       visits.set(from, count);
       if (count > PER_MINUTE) return send(429, { error: "Too many requests. Wait a minute." });
       const table = req.method === "GET" ? reads : req.method === "POST" ? writes : {};
       if (!Object.hasOwn(table, pathname)) return send(404, { error: "Not found" });
-      if (req.method === "GET") return send(200, await reads[pathname](searchParams, req));
+      if (req.method === "GET") {
+        const value = await reads[pathname](searchParams, req);
+        return send(pathname === "/api/health" && !value.ok ? 503 : 200, value);
+      }
       // Another website may not act through a visitor's session.
       if (!req.headers.origin || new URL(req.headers.origin).host !== req.headers.host) return send(403, { error: "This request came from another site." });
       return send(200, await writes[pathname](await body(req), req, res));

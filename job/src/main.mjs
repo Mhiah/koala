@@ -7,19 +7,16 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { Keypair } from "@solana/web3.js";
-import { privateKeyToAccount } from "viem/accounts";
 import { circleSide } from "./circle.mjs";
 import { homeSide } from "./home.mjs";
-import { devnet as net } from "./networks.mjs";
+import { evmKey, solanaKey } from "./keys.mjs";
+import { devnet } from "./networks.mjs";
 import { describe, newState, runRound } from "./round.mjs";
 import { solanaSide } from "./solana.mjs";
 
 const EVERY_MS = 60_000;
-const read = (name) => {
-  if (!process.env[name]) throw new Error(`${name} must be the path to a key file`);
-  return fs.readFileSync(process.env[name], "utf8").trim();
-};
+// The public connection is shared and can be busy, so a host may name another.
+const net = { ...devnet, solanaRpc: process.env.KOALA_SOLANA_RPC ?? devnet.solanaRpc };
 const file = process.env.KOALA_STATE ?? path.join(os.homedir(), ".koala-job", "devnet.json");
 const log = (event, details) =>
   console.log(JSON.stringify({ time: new Date().toISOString(), event, ...details }, (_, v) => (typeof v === "bigint" ? v.toString() : v)));
@@ -41,9 +38,9 @@ const save = async (state) => {
 };
 
 const parts = {
-  solana: solanaSide({ net, payer: Keypair.fromSecretKey(Uint8Array.from(JSON.parse(read("KOALA_SOLANA_KEY")))) }),
+  solana: solanaSide({ net, payer: solanaKey("KOALA_SOLANA_KEY") }),
   circle: circleSide({ net }),
-  home: homeSide({ net, wallet: privateKeyToAccount(read("KOALA_HOME_KEY")) }),
+  home: homeSide({ net, wallet: evmKey("KOALA_HOME_KEY") }),
   state: load(), save, log,
 };
 for (;;) {

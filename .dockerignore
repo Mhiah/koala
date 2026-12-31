@@ -1,0 +1,7 @@
+*
+!job/package.json
+!job/package-lock.json
+!job/src
+!job/app
+!job/host.mjs
+!web

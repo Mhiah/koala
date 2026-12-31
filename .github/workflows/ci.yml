@@ -78,6 +78,20 @@ jobs:
           kani-version: "0.69.0"
           working-directory: contracts/vault
 
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build what the host runs
+        run: docker build -t koala .
+      - name: Every part is in it
+        run: >
+          docker run --rm koala node --input-type=module -e
+          'for (const f of ["src/round", "src/solana", "src/circle", "src/home", "src/keys", "app/http", "app/service", "app/history", "app/sandbox", "app/signin", "app/health"]) await import(`/koala/job/${f}.mjs`)'
+      - name: It refuses to run without a disk
+        run: docker run --rm koala 2>&1 | grep "attach a disk first"
+
   dependencies-and-secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 10

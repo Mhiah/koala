@@ -24,6 +24,8 @@
 | Live job | `job/live.mjs` | The real job returns and rescues money on public test networks |
 | Real run | `job/tests/real-run.test.mjs` | A payment is sent at most once after any interruption, and only Vibed's exact price is paid |
 | App server | `job/tests/app.test.mjs` | Only unchanged transactions are sent, cards load once and only after the vault pays, limits hold, and cards are shown only to their owner |
+| Keys | `job/tests/keys.test.mjs` | A key is read from a file or a setting, and a bad one never appears in an error |
+| Hosting | `job/tests/app.test.mjs`, and the package is built on every push | One busy visitor does not lock out others, the site reports a low wallet or a stopped job, and it refuses to run without a disk |
 | App pages | `job/tests/web.test.mjs` | Amounts are never rounded, and money is called home only when the home chain says so |
 | App journey | `job/tests/journey/run.mjs`, by hand in a browser | Every step works together on a local Solana, with the real vault program and copies of Circle's. Base, Circle's delivery, Vibed and the wallets are pretend. |
 | Live app | `job/tests/journey/live.mjs`, by hand in a browser | The real app opens a vault, receives USDC from Base, loads a card and sends the rest home on public test networks. The result is read back from both chains. Only the wallets' approval buttons are stand-ins. |

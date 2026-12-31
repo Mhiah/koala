@@ -9,22 +9,24 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Connection, Keypair } from "@solana/web3.js";
+import { Connection } from "@solana/web3.js";
 import { circleSide } from "../src/circle.mjs";
 import { homeSide } from "../src/home.mjs";
+import { evmKey, secret, solanaKey } from "../src/keys.mjs";
 import { devnet as net } from "../src/networks.mjs";
 import { describe } from "../src/round.mjs";
 import { chooseFee } from "../src/decide.mjs";
+import { health } from "./health.mjs";
 import { history } from "./history.mjs";
 import { website } from "./http.mjs";
 import { vibedSandbox } from "./sandbox.mjs";
 import { FEE_CAP, service } from "./service.mjs";
 import { signIn } from "./signin.mjs";
 
-const read = (name) => fs.readFileSync(process.env[name], "utf8").trim();
+const has = (name) => !!(process.env[name] || process.env[`${name}_VALUE`]);
 const log = (event, details) => console.log(JSON.stringify({ time: new Date().toISOString(), event, ...details }));
 const file = process.env.KOALA_APP_STATE ?? path.join(os.homedir(), ".koala-job", "app.json");
-if (!process.env.KOALA_SOLANA_KEY) throw new Error("KOALA_SOLANA_KEY must be the path to a key file");
+const sponsor = solanaKey("KOALA_SOLANA_KEY");
 
 const state = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
 const save = () => {
@@ -36,8 +38,9 @@ const conn = new Connection(process.env.KOALA_SOLANA_RPC ?? net.solanaRpc, "conf
 if ((await conn.getGenesisHash()) !== net.genesis) throw new Error("this is not Solana's test network");
 
 const circle = circleSide({ net }), homes = homeSide({ net });
-const vibed = process.env.KOALA_VIBED_KEY ? vibedSandbox({ key: read("KOALA_VIBED_KEY"), url: process.env.KOALA_VIBED_URL }) : null;
-const app = service({ net, conn, circle, homes, vibed, state, save, log, sponsor: Keypair.fromSecretKey(Uint8Array.from(JSON.parse(read("KOALA_SOLANA_KEY")))) });
+const vibed = has("KOALA_VIBED_KEY") ? vibedSandbox({ key: secret("KOALA_VIBED_KEY"), url: process.env.KOALA_VIBED_URL }) : null;
+const app = service({ net, conn, circle, homes, vibed, state, save, log, sponsor });
+if (await app.prepareTill()) log("till", { made: true });
 const story = history({ conn, circle, homes, loadOf: (id) => state.orders?.[id]?.load ?? null });
 
 const vaultView = async (address) => {
@@ -48,8 +51,15 @@ const vaultView = async (address) => {
 const about = { cards: !!vibed, feeCap: Number(FEE_CAP), homes: Object.fromEntries(Object.entries(net.homes).map(([domain, { chain }]) =>
   [domain, { name: { 6: "Base", 3: "Arbitrum" }[domain], chainId: chain.id, network: chain.name, rpc: chain.rpcUrls.default.http[0], explorer: chain.blockExplorers.default.url }])) };
 
+// Also watches the return job when it runs next to this one, as on a host.
+const well = health({
+  sol: () => conn.getBalance(sponsor.publicKey),
+  ...(has("KOALA_HOME_KEY") && { usdc: Object.fromEntries(Object.keys(net.homes).map((domain) => [about.homes[domain].name, () => homes.usdcOf(domain, evmKey("KOALA_HOME_KEY").address)])),
+    heard: () => fs.statSync(process.env.KOALA_STATE).mtimeMs }),
+});
+
 const port = Number(process.env.PORT ?? 8787);
-website({ app, about, vaultView, log, signin: signIn(), secure: process.env.KOALA_HTTPS === "1", root: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web") })
+website({ app, about, vaultView, health: well, behindProxy: process.env.KOALA_BEHIND_PROXY === "1", log, signin: signIn(), secure: process.env.KOALA_HTTPS === "1", root: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web") })
   .listen(port, process.env.HOST ?? "127.0.0.1", () => log("ready", { port, cards: !!vibed }));
 for (;;) {
   await app.sweep().catch((error) => log("error", { step: "sweep", message: describe(error) }));
