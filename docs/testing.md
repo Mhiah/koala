@@ -1,4 +1,4 @@
-# Testing the vault
+# Testing
 
 ## Biggest risks, in order
 
@@ -17,6 +17,11 @@
 | Random sequences | `tests/vault/tests/sequences.rs` | The promise holds across orders nobody planned, checked against a separate model after every action |
 | Deliberate breaks | `scripts/removed_checks.py` | Removing any check makes a test fail |
 | Compute budget | `rules.rs`, `compute_budgets` | Each action fits well inside Solana's limits |
+| Job rules | `job/tests/decide.test.mjs` | Dates, fees, dust and patience, exactly at each limit |
+| Job against real replies | `job/tests/adapters.test.mjs` | Reads replies captured from Solana and Circle correctly, and refuses broken ones |
+| Simulated worlds | `job/tests/round.test.mjs` | All money gets home while strangers interfere, services fail, replies are lost and the job restarts |
+| Job breaks | `job/tests/breaks.mjs` | Damaging any rule of the job makes a test fail |
+| Live job | `job/live.mjs` | The real job returns and rescues money on public test networks |
 | Live | `scripts/live/round-trip.mjs` | The deployed program works on public test networks |
 
 The rules and sequences run twice, against the devnet copy and the mainnet copy of Circle's programs, settings and USDC mint. `SOURCE.txt` in each fixtures folder records when it was copied and its hashes. Only the USDC balances are made up.
@@ -37,6 +42,7 @@ scripts/build.sh
 (cd tests/vault && cargo test)
 (cd tests/vault && KOALA_CASES=1700 cargo test --test sequences -- --nocapture)
 python3 scripts/removed_checks.py
+(cd job && npm ci && npm test && node tests/breaks.mjs)
 ```
 
 Results are in `evidence/synthetic` for local runs and `evidence/live` for public test networks. They are never mixed.
@@ -46,4 +52,5 @@ Results are in `evidence/synthetic` for local runs and `evidence/live` for publi
 - Mainnet. The mainnet copy is Circle's real code, but it runs locally.
 - Whether Vibed credits a payment sent by a program.
 - Circle pausing or blocking an address.
+- The job running for days, or with hundreds of vaults.
 - The proofs cover the date, fee and term rules, not the account handling. The rules, sequences and deliberate breaks cover that.

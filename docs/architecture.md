@@ -1,4 +1,4 @@
-# Vault design
+# Design
 
 ## The promise
 
@@ -34,6 +34,25 @@ A vault is one program-derived account, from the owner's address and an id. It s
 | Fund, size and assign the account separately | The usual single step fails if someone sends the address SOL first, which would let anyone block a vault | System program CreateAccount |
 | Separate devnet and mainnet builds | The USDC address is fixed in the program | Passing it in, which adds something to get wrong |
 
+## The return job
+
+One round, every minute:
+
+1. Read every vault from Solana. Send home each one that is due and holds money.
+2. Read the program's transaction history since the last round, and note every return, whoever made it.
+3. For each return, ask the home chain whether the money arrived. If it did, stop watching it. If Circle refused, or took over 15 minutes, deliver it from the job's own wallet.
+
+| Choice | Why | Rejected |
+| --- | --- | --- |
+| Reads returns from Solana's history | Catches a stranger's return with a fee Circle refuses | Remembering only its own returns |
+| Asks the home chain, not Circle, if money arrived | It is the only proof | Trusting Circle's "complete" |
+| Offers 10% over Circle's price, up to the cap | The price can move before the return lands | The exact price |
+| Offers nothing if the cap is below the price | Circle keeps the fee even when it refuses to deliver | Offering the cap |
+| Leaves amounts under 0.10 USDC | Sending them can cost more than they are worth | Always sending |
+| Keeps only a bookmark on disk | Losing it repeats some reading and no payment | A database |
+
+The job's Solana wallet needs SOL and its home wallet needs USDC, but no ETH. Both should hold small amounts, because the job is always online.
+
 ## What is trusted
 
 - **Circle:** it can pause transfers, block an address, change its programs or freeze USDC.
@@ -42,10 +61,12 @@ A vault is one program-derived account, from the owner's address and an id. It s
 
 ## Known limits
 
-- Someone must trigger the return. The network does not do it alone.
+- Someone must trigger the return. The network does not do it alone. If the job is offline, money waits safely in the vault until anyone returns it.
 - A stranger can choose the highest fee the cap allows. They gain nothing.
-- If the fee is below Circle's price, Circle does not deliver. Anyone can then complete the delivery on the home chain.
+- If the fee is below Circle's price, Circle does not deliver and keeps the fee. Anyone can then complete the delivery on the home chain, and the job does.
 - The program cannot refuse USDC sent straight to its account, so any limit per person belongs in the app.
 - The program cannot check that the owner controls the home address. A smart contract wallet may not exist at the same address on another chain.
 - Tokens other than USDC sent to a vault cannot be recovered.
+- The job pays for some deliveries itself, and a SOL deposit for each return it makes. Someone could run its wallets down on purpose, for example by refilling a vault that is already due. Users' money stays safe, but returns stop until the wallets are topped up. There is no limit per vault yet.
+- The SOL Circle holds as a deposit for each return, about 0.0018, can be reclaimed by the job's wallet. The job does not do that yet.
 - The SOL used to open a vault, about 0.0013, is not refunded.

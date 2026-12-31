@@ -1,0 +1,23 @@
+{
+  "name": "koala-return-job",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/main.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@solana/web3.js": "1.99.0",
+    "viem": "2.58.16"
+  },
+  "overrides": {
+    "ws": "^8.23.4",
+    "uuid": "^11.1.1"
+  },
+  "devDependencies": {
+    "@solana/spl-token": "0.4.14"
+  }
+}

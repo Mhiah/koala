@@ -51,6 +51,23 @@ jobs:
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: python3 scripts/removed_checks.py
 
+  return-job:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: job
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Tests and simulated worlds
+        run: KOALA_CASES=${{ github.event_name == 'push' && 300 || 5000 }} npm test
+      - name: Deliberate breaks
+        run: node tests/breaks.mjs
+
   proofs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
