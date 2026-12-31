@@ -20,9 +20,12 @@
 | Job rules | `job/tests/decide.test.mjs` | Dates, fees, dust and patience, exactly at each limit |
 | Job against real replies | `job/tests/adapters.test.mjs` | Reads replies captured from Solana and Circle correctly, and refuses broken ones |
 | Simulated worlds | `job/tests/round.test.mjs` | All money gets home while strangers interfere, services fail, replies are lost and the job restarts |
-| Job breaks | `job/tests/breaks.mjs` | Damaging any rule of the job makes a test fail |
+| Job breaks | `job/tests/breaks.mjs` | Damaging any rule of the job or the app makes a test fail |
 | Live job | `job/live.mjs` | The real job returns and rescues money on public test networks |
 | Real run | `job/tests/real-run.test.mjs` | A payment is sent at most once after any interruption, and only Vibed's exact price is paid |
+| App server | `job/tests/app.test.mjs` | Only unchanged transactions are sent, cards load once and only after the vault pays, limits hold, and cards are shown only to their owner |
+| App pages | `job/tests/web.test.mjs` | Amounts are never rounded, and money is called home only when the home chain says so |
+| App journey | `job/tests/journey/run.mjs`, by hand in a browser | Every step works together on a local Solana, with the real vault program and copies of Circle's. Base, Circle's delivery, Vibed and the wallets are pretend. |
 | Live | `scripts/live/round-trip.mjs` | The deployed program works on public test networks |
 
 The rules and sequences run twice, against the devnet copy and the mainnet copy of Circle's programs, settings and USDC mint. `SOURCE.txt` in each fixtures folder records when it was copied and its hashes. Only the USDC balances are made up.
@@ -34,6 +37,7 @@ The rules and sequences run twice, against the devnet copy and the mainnet copy 
 | Spend | The exact amount arrives | Refused, nothing changes | |
 | Return | Circle records the whole balance for the saved address and chain | Refused, nothing changes | Left Solana but not delivered: keep checking, never call it home |
 | Deposit | The vault balance rises | Nothing leaves Base | Sent but not arrived: keep checking |
+| Card | Vibed says the payment is complete | Refused, or the vault never paid | The vault paid but Vibed has not answered: keep trying with the same retry key |
 
 ## Run it
 
@@ -50,6 +54,9 @@ Results are in `evidence/synthetic` for local runs and `evidence/live` for publi
 
 ## Not tested
 
+- The app with real wallets, such as Phantom.
+- The app opening a vault on the public test networks. It has read real vaults there.
+- The app with Vibed's real sandbox. The stand-in is written from Vibed's documentation.
 - Mainnet. The mainnet copy is Circle's real code, but it runs locally.
 - Whether Vibed credits a payment sent by a program.
 - Circle pausing or blocking an address.

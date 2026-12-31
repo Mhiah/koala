@@ -1,0 +1,375 @@
+// The website's server, against a pretend chain and a pretend Vibed.
+import assert from "node:assert/strict";
+import { sign as edSign, createPrivateKey } from "node:crypto";
+import fs from "node:fs";
+import http from "node:http";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { Keypair, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
+import bs58 from "bs58";
+import { decodeFunctionData, erc20Abi, parseAbi } from "viem";
+import { history, readMove } from "../app/history.mjs";
+import { website } from "../app/http.mjs";
+import { vibedSandbox } from "../app/sandbox.mjs";
+import { cardPrice, LIMITS, Refused, service } from "../app/service.mjs";
+import { signIn, signInText } from "../app/signin.mjs";
+import { devnet as net } from "../src/networks.mjs";
+import { decodeVault, makeUsdcAccount, usdcAccount } from "../src/solana.mjs";
+import { pretendVibed, PRICES } from "./pretend-vibed.mjs";
+
+const NOW = 1_800_000_000, HOME = "0xd3c63f46760E01567AFc442bc92DA8c97765ccE6";
+const program = new PublicKey(net.program), usdc = new PublicKey(net.usdc);
+const key = (n) => Keypair.fromSeed(new Uint8Array(32).fill(n));
+const refused = (work, words) => assert.rejects(work, (e) => e instanceof Refused && words.test(e.message));
+
+function world({ vibed = pretendVibed(), balance = 50_000_000 } = {}) {
+  const w = { time: NOW, height: 100, sol: 1e9, accounts: new Map(), statuses: new Map(), sent: [], held: 100_000_000n, vibed, saves: 0, state: {}, refuse: null };
+  w.sponsor = key(1); w.owner = key(2);
+  const conn = {
+    getBalance: async () => w.sol,
+    getLatestBlockhash: async () => ({ blockhash: bs58.encode(new Uint8Array(32).fill(w.height)), lastValidBlockHeight: w.height + 150 }),
+    getBlockHeight: async () => w.height,
+    getMultipleAccountsInfo: async (keys) => keys.map((k) => w.accounts.get(k.toBase58()) ?? null),
+    getSignatureStatuses: async (ids) => ({ value: ids.map((id) => w.statuses.get(id) ?? null) }),
+    sendRawTransaction: async (raw) => { if (w.refuse) throw w.refuse; w.sent.push(raw); },
+  };
+  const circle = { depositQuote: async () => ({ forward: 75_768, basisPoints: 1.3 }), quote: async () => 55_109n };
+  const homes = { usdcOf: async () => w.held };
+  w.make = () => service({ net, conn, sponsor: w.sponsor, circle, homes, state: w.state, save: () => { w.saves++; }, clock: () => w.time * 1000,
+    vibed: w.vibed && vibedSandbox({ key: "vbd_test_x", url: "https://vibed.test", fetch: w.vibed.fetch }) });
+  w.app = w.make();
+  w.addVault = (owner = w.owner, amount = balance, returnAt = NOW + 86_400) => {
+    const id = Buffer.alloc(8, w.accounts.size + 1);
+    const [vault, bump] = PublicKey.findProgramAddressSync([Buffer.from("vault"), owner.publicKey.toBuffer(), id], program);
+    const data = Buffer.alloc(78);
+    owner.publicKey.toBuffer().copy(data); data.writeBigInt64LE(BigInt(returnAt), 32); Buffer.from(HOME.slice(2), "hex").copy(data, 40);
+    data.writeBigUInt64LE(200_000n, 60); data[68] = 6; id.copy(data, 69); data[77] = bump;
+    const token = Buffer.alloc(165); token.writeBigUInt64LE(BigInt(amount), 64);
+    w.accounts.set(vault.toBase58(), { owner: program, data });
+    w.accounts.set(usdcAccount(usdc, vault).toBase58(), { data: token });
+    return vault.toBase58();
+  };
+  w.approve = ({ tx }, signer = w.owner) => { const t = Transaction.from(Buffer.from(tx, "base64")); t.partialSign(signer); return t.serialize({ requireAllSignatures: false, verifySignatures: false }).toString("base64"); };
+  w.land = (id, extra = {}) => w.statuses.set(id, { err: null, confirmationStatus: "confirmed", ...extra });
+  return w;
+}
+const terms = (w, extra) => ({ owner: w.owner.publicKey.toBase58(), home: HOME, chain: 6, returnAt: NOW + 14 * 86_400, amount: 50_000_000, ...extra });
+
+test("opening a vault builds exactly the terms that were asked for", async () => {
+  const w = world(), made = await w.app.openVault(terms(w));
+  const tx = Transaction.from(Buffer.from(made.tx, "base64"));
+  assert.equal(tx.instructions.length, 3);
+  const [, open, account] = tx.instructions, vault = new PublicKey(made.vault);
+  assert.ok(open.programId.equals(program));
+  // Read back with the job's own decoder, by placing the bytes as the program does.
+  const [, bump] = PublicKey.findProgramAddressSync([Buffer.from("vault"), w.owner.publicKey.toBuffer(), open.data.subarray(1, 9)], program);
+  const stored = Buffer.concat([w.owner.publicKey.toBuffer(), open.data.subarray(9, 46), open.data.subarray(1, 9), Buffer.from([bump])]);
+  assert.deepEqual(decodeVault(vault, stored, program), { address: made.vault, owner: w.owner.publicKey.toBase58(), returnAt: NOW + 14 * 86_400, home: HOME.toLowerCase(), feeCap: 200_000n, chain: 6 });
+  // The token instruction matches the one from Solana's own library.
+  const official = createAssociatedTokenAccountIdempotentInstruction(w.sponsor.publicKey, getAssociatedTokenAddressSync(usdc, vault, true), vault, usdc);
+  const mine = makeUsdcAccount({ usdc, payer: w.sponsor.publicKey, holder: vault });
+  assert.deepEqual([mine.data, mine.keys.map((k) => [k.pubkey.toBase58(), k.isSigner, k.isWritable])], [official.data, official.keys.map((k) => [k.pubkey.toBase58(), k.isSigner, k.isWritable])]);
+  assert.ok(account.programId.equals(official.programId));
+});
+
+test("bad terms are refused and the fee wallet signs nothing", async () => {
+  const w = world();
+  for (const [bad, words] of [
+    [{ home: "0x0000000000000000000000000000000000000000" }, /home address/], [{ home: "0x12" }, /home address/], [{ home: undefined }, /home address/],
+    [{ chain: 0 }, /Base and Arbitrum/], [{ chain: "constructor" }, /Base and Arbitrum/],
+    [{ returnAt: NOW + 30 * 60 }, /return date/], [{ returnAt: NOW + 91 * 86_400 }, /return date/], [{ returnAt: 1.5 }, /return date/], [{ returnAt: "x" }, /return date/],
+    [{ amount: 999_999 }, /at least 1/], [{ amount: 1e6 + 0.5 }, /at least 1/], [{ amount: 100_000_001 }, /enough USDC/],
+    [{ owner: "nope" }, /Solana address/], [{ owner: usdcAccount(usdc, w.owner.publicKey).toBase58() }, /ordinary/],
+  ]) await refused(w.app.openVault(terms(w, bad)), words);
+  assert.deepEqual(w.state.orders, {});
+  w.sol = 9_999_999;
+  await refused(w.app.openVault(terms(w)), /fee wallet is empty/);
+});
+
+test("the deposit calls send the exact amount to the vault's own USDC account", async () => {
+  const w = world(), vault = w.addVault(), plan = await w.app.depositPlan({ vault, amount: 50_000_000 });
+  const approve = decodeFunctionData({ abi: erc20Abi, data: plan.calls[0].data });
+  assert.equal(plan.calls[0].to, net.homes[6].usdc);
+  assert.deepEqual(approve.args, [net.messenger, 50_000_000n]);
+  const burn = decodeFunctionData({ data: plan.calls[1].data, abi: parseAbi(["function depositForBurnWithHook(uint256,uint32,bytes32,address,bytes32,uint256,uint32,bytes)"]) });
+  assert.equal(plan.calls[1].to, net.messenger);
+  const recipient = getAssociatedTokenAddressSync(usdc, new PublicKey(vault), true).toBuffer().toString("hex");
+  assert.deepEqual(burn.args.slice(0, 5), [50_000_000n, 5, `0x${recipient}`, net.homes[6].usdc, `0x${"0".repeat(64)}`]);
+  assert.equal(burn.args[5], 89_845n); // 75,768 + 10%, plus 1.3 hundredths of a percent of 50 USDC, plus 1
+  assert.equal(Buffer.from(burn.args[7].slice(2), "hex").toString().replace(/\0+$/, ""), "cctp-forward");
+  assert.equal(plan.home, HOME);
+});
+
+test("no deposit is offered for a vault that is missing, unfinished or due", async () => {
+  const w = world();
+  await refused(w.app.depositPlan({ vault: key(9).publicKey.toBase58(), amount: 5e6 }), /no vault/);
+  const unready = w.addVault();
+  w.accounts.delete(usdcAccount(usdc, new PublicKey(unready)).toBase58());
+  await refused(w.app.depositPlan({ vault: unready, amount: 5e6 }), /cannot receive/);
+  await refused(w.app.depositPlan({ vault: w.addVault(w.owner, 0, NOW + 300), amount: 5e6 }), /return date/);
+  // The right shape, but owned by another program.
+  const fake = w.addVault();
+  w.accounts.get(fake).owner = SystemProgram.programId;
+  await refused(w.app.depositPlan({ vault: fake, amount: 5e6 }), /no vault/);
+});
+
+test("only the exact transaction Koala prepared is ever sent", async () => {
+  const w = world(), made = await w.app.openVault(terms(w));
+  await refused(w.app.submit({ id: "constructor", tx: made.tx }), /did not prepare/);
+  await refused(w.app.submit({ id: made.id, tx: "????" }), /could not be read/);
+  await refused(w.app.submit({ id: made.id, tx: made.tx }), /does not match/); // not signed by the owner
+  const changed = Transaction.from(Buffer.from(made.tx, "base64"));
+  changed.instructions[1].data[10] ^= 1;
+  changed.partialSign(w.owner);
+  await refused(w.app.submit({ id: made.id, tx: changed.serialize({ requireAllSignatures: false, verifySignatures: false }).toString("base64") }), /does not match/);
+  const other = await w.app.openVault(terms(w));
+  await refused(w.app.submit({ id: made.id, tx: w.approve(other) }), /does not match/);
+  assert.equal(w.sent.length, 0);
+  assert.equal((await w.app.submit({ id: made.id, tx: w.approve(made) })).status, "sent");
+  await w.app.submit({ id: made.id, tx: w.approve(made) });
+  assert.equal(w.sent.length, 1);
+});
+
+test("an order is done only when the chain says so", async () => {
+  const w = world(), made = await w.app.openVault(terms(w)), status = async () => { await w.app.sweep(); return (await w.app.order(made)).status; };
+  await w.app.submit({ id: made.id, tx: w.approve(made) });
+  assert.equal(await status(), "sent");
+  w.statuses.set(made.id, { err: null, confirmationStatus: "processed" });
+  assert.equal(await status(), "sent");
+  w.statuses.delete(made.id);
+  w.height = 250; // the last block it could land in
+  assert.equal(await status(), "sent");
+  w.land(made.id);
+  w.height = 251;
+  assert.equal(await status(), "done");
+  const late = await w.app.openVault(terms(w));
+  w.height += 151;
+  await w.app.sweep();
+  assert.equal((await w.app.order(late)).status, "expired");
+});
+
+test("limits hold, and an order nobody used is given back", async () => {
+  const w = world(), made = [];
+  for (let i = 0; i < LIMITS.open.each; i++) made.push(await w.app.openVault(terms(w)));
+  await refused(w.app.openVault(terms(w)), /most Koala pays/);
+  await refused(w.app.openVault(terms(w, { home: HOME.toLowerCase() })), /most Koala pays/);
+  w.height += 151;
+  await w.app.sweep();
+  await w.app.openVault(terms(w));
+  const all = world();
+  const everyone = await Promise.allSettled(Array.from({ length: LIMITS.open.all + 5 }, (_, i) => all.app.openVault(terms(all, { home: `0x${(i + 1).toString(16).padStart(40, "0")}` }))));
+  assert.equal(everyone.filter((r) => r.status === "fulfilled").length, LIMITS.open.all);
+});
+
+test("a card costs what Vibed's price list says", () => {
+  // Vibed's own examples: 10 costs 10.48, 100 costs 103.90, 500 costs 519.10.
+  for (const [load, total] of [[10, 10.48], [100, 103.9], [500, 519.1]]) assert.equal(cardPrice(PRICES, load, false).total, Math.round(total * 1e6));
+  assert.deepEqual(cardPrice(PRICES, 5, true), { load: 5e6, issue: 10_050_000, fee: 290_000, total: 15_340_000 });
+  for (const load of [4, 501, 5.5, "10", NaN]) assert.throws(() => cardPrice(PRICES, load, false), Refused);
+  assert.throws(() => cardPrice({}, 10, false), /not understood/);
+});
+
+test("a card is loaded once, and only after the vault's payment lands", async () => {
+  const w = world(), vault = w.addVault();
+  const made = await w.app.prepareLoad({ vault, load: 20 });
+  const spend = Transaction.from(Buffer.from(made.tx, "base64")).instructions[1];
+  assert.equal(spend.data[0], 1);
+  assert.equal(spend.data.readBigUInt64LE(1), 30_910_000n);
+  assert.ok(spend.keys[4].pubkey.equals(usdcAccount(usdc, w.sponsor.publicKey)));
+  // Prepared and even sent, but nothing has landed.
+  await w.app.sweep();
+  await w.app.submit({ id: made.id, tx: w.approve(made) });
+  await w.app.sweep();
+  assert.equal(w.vibed.cards.length, 0);
+  await refused(w.app.prepareLoad({ vault, load: 5 }), /still open/);
+  w.land(made.id);
+  await w.app.sweep(); await w.app.sweep(); await w.app.sweep();
+  assert.equal((await w.app.order(made)).status, "done");
+  assert.equal(w.vibed.cards.length, 1);
+  assert.equal(w.vibed.cards[0].balance_usd, 20);
+  const more = await w.app.prepareLoad({ vault, load: 10 });
+  assert.equal(more.price.total, 10_480_000);
+  w.land(more.id);
+  await w.app.sweep();
+  assert.deepEqual([w.vibed.cards.length, w.vibed.cards[0].balance_usd], [1, 30]);
+});
+
+test("a payment that failed on chain never loads a card", async () => {
+  const w = world(), made = await w.app.prepareLoad({ vault: w.addVault(), load: 5 });
+  w.land(made.id, { err: { InstructionError: [1, "x"] } });
+  await w.app.sweep();
+  assert.equal((await w.app.order(made)).status, "failed");
+  assert.equal(w.vibed.payments.size, 0);
+});
+
+test("if Vibed is down or the server restarts, a paid card still loads, once", async () => {
+  const w = world(), made = await w.app.prepareLoad({ vault: w.addVault(), load: 5 });
+  w.land(made.id);
+  w.vibed.down = true;
+  await w.app.sweep();
+  assert.equal((await w.app.order(made)).status, "loading");
+  w.vibed.down = false;
+  // Stopped straight after Vibed made the payment, before its ID was saved.
+  await w.vibed.fetch("https://vibed.test/payments", { method: "POST", headers: { "idempotency-key": made.id }, body: JSON.stringify({ type: "card", amount_usd: 5, client_ref: w.owner.publicKey.toBase58() }) });
+  w.state = JSON.parse(JSON.stringify(w.state));
+  w.app = w.make();
+  await w.app.sweep(); await w.app.sweep();
+  assert.equal((await w.app.order(made)).status, "done");
+  assert.deepEqual([w.vibed.payments.size, w.vibed.cards.length], [1, 1]);
+});
+
+test("a refused or live payment is never shown as a loaded card", async () => {
+  const bad = world({ vibed: pretendVibed({ payStatus: "failed" }) }), made = await bad.app.prepareLoad({ vault: bad.addVault(), load: 5 });
+  bad.land(made.id);
+  await bad.app.sweep();
+  assert.deepEqual([(await bad.app.order(made)).status, bad.vibed.cards.length], ["stuck", 0]);
+  const live = world({ vibed: pretendVibed({ livemode: true }) }), paid = await live.app.prepareLoad({ vault: live.addVault(), load: 5 });
+  live.land(paid.id);
+  await live.app.sweep();
+  assert.equal((await live.app.order(paid)).status, "loading");
+  assert.ok(!live.vibed.calls.some((c) => c.includes("/sandbox/")));
+  for (const wrong of ["vbd_live_abc", "", undefined]) assert.throws(() => vibedSandbox({ key: wrong }), /test key/);
+});
+
+test("the vault must hold enough, and cards can be switched off", async () => {
+  const w = world({ balance: 15_339_999 });
+  await refused(w.app.prepareLoad({ vault: w.addVault(), load: 5 }), /not hold enough/);
+  const off = world({ vibed: null });
+  await refused(off.app.prepareLoad({ vault: off.addVault(), load: 5 }), /switched off/);
+  await refused(off.app.card(off.owner.publicKey.toBase58()), /switched off/);
+});
+
+test("sending home early needs the owner, and nobody else", async () => {
+  const w = world(), vault = w.addVault(), made = await w.app.prepareHome({ vault });
+  const home = Transaction.from(Buffer.from(made.tx, "base64")).instructions[1];
+  assert.equal(home.data[0], 2);
+  assert.equal(home.data.readBigUInt64LE(1), 60_620n); // Circle's 55,109 plus 10%
+  assert.ok(home.keys[0].pubkey.equals(w.owner.publicKey) && home.keys[0].isSigner);
+  await refused(w.app.submit({ id: made.id, tx: w.approve({ tx: made.tx }, w.owner).slice(0, 40) }), /could not be read|does not match/);
+  await refused(w.app.prepareHome({ vault: w.addVault(w.owner, 60_620) }), /not enough/);
+});
+
+const sol = (pair, text) => edSign(null, Buffer.from(text), createPrivateKey({ key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), pair.secretKey.subarray(0, 32)]), format: "der", type: "pkcs8" })).toString("base64");
+
+test("signing in proves the wallet, the site and the time", () => {
+  let now = NOW * 1000;
+  const s = signIn({ clock: () => now }), owner = key(2).publicKey.toBase58(), host = "koala.test", time = new Date(now).toISOString();
+  const good = { host, owner, time, signature: sol(key(2), signInText({ host, owner, time })) };
+  const session = s.start(good);
+  assert.equal(s.owner(session), owner);
+  assert.equal(s.start({ ...good, signature: sol(key(3), signInText({ host, owner, time })) }), null);
+  assert.equal(s.start({ ...good, owner: key(3).publicKey.toBase58() }), null);
+  assert.equal(s.start({ ...good, host: "evil.test" }), null);
+  assert.equal(s.start({ ...good, time: "never" }), null);
+  for (const forged of [session.replace(owner, key(3).publicKey.toBase58()), session.slice(0, -2), `${owner}.${now + 1e9}.`, "", undefined, "a.b.c"]) assert.equal(s.owner(forged), null);
+  now += 31 * 60_000;
+  assert.equal(s.owner(session), null);
+  assert.equal(s.start(good), null);
+});
+
+test("history tells money in, card payments and trips home apart", async () => {
+  const token = usdcAccount(usdc, key(5).publicKey).toBase58(), circleKey = "CCTPV2vPZJS2u2BBsUoscuikbYjnpFmbFsvVuJdgUMQe";
+  const tx = (before, after, extra = [], err = null) => ({ blockTime: 7, transaction: { message: { staticAccountKeys: ["x", token, ...extra] } },
+    meta: { err, preTokenBalances: before === null ? [] : [{ accountIndex: 1, uiTokenAmount: { amount: String(before) } }], postTokenBalances: [{ accountIndex: 1, uiTokenAmount: { amount: String(after) } }] } });
+  const chain = { in: tx(null, 50, [circleKey]), card: tx(50, 20), other: tx(20, 15), home: tx(15, 0, [circleKey]), nothing: tx(5, 5), late: null };
+  assert.equal(readMove(tx(5, 9, [], { bad: 1 }), token), null);
+  let delivered = false;
+  const read = history({ loadOf: (id) => (id === "card" ? 20 : null),
+    conn: { getSignaturesForAddress: async () => Object.keys(chain).map((signature) => ({ signature, err: null })), getTransaction: async (id) => chain[id] },
+    circle: { messages: async () => [{ nonce: "0x1", forwardTx: "0xabc", recipient: HOME }] }, homes: { received: async () => delivered, landed: async () => ({ amount: 14, time: 9 }) } });
+  const kinds = (list) => list.map((m) => [m.kind, m.amount]);
+  const first = await read({ token, chain: 6 });
+  assert.deepEqual(kinds(first), [["in", 50], ["card", 30], ["spent", 5], ["home", 15]]);
+  // Circle naming a transaction is not proof. Only the home chain's answer is.
+  assert.deepEqual(first[3].trip, { arrived: false });
+  delivered = true;
+  assert.deepEqual((await read({ token, chain: 6 }))[3].trip, { arrived: true, tx: "0xabc", amount: 14, time: 9 });
+});
+
+test("the web server guards cards, other sites and files", async (t) => {
+  const w = world(), vault = w.addVault(), signin = signIn();
+  const load = await w.app.prepareLoad({ vault, load: 5 });
+  w.land(load.id);
+  await w.app.sweep();
+  const root = fileURLToPath(new URL("../../web", import.meta.url));
+  const server = website({ app: w.app, about: {}, vaultView: w.app.readVault, signin, root });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  t.after(() => server.close());
+  const { port } = server.address(), host = `127.0.0.1:${port}`;
+  const ask = (path, { body, headers = {} } = {}) => new Promise((done, fail) => http.request({ port, path, method: body ? "POST" : "GET", headers: { host, ...(body && { origin: `http://${host}` }), ...headers } }, async (res) => {
+    let text = ""; for await (const part of res) text += part;
+    done({ status: res.statusCode, headers: res.headers, text });
+  }).on("error", fail).end(body));
+
+  assert.equal((await ask("/api/card")).status, 401);
+  assert.equal((await ask("/api/card/details", { body: "{}" })).status, 401);
+  const enter = async (n) => {
+    const owner = key(n).publicKey.toBase58(), time = new Date().toISOString();
+    const res = await ask("/api/signin", { body: JSON.stringify({ owner, time, signature: sol(key(n), signInText({ host, owner, time })) }) });
+    assert.match(res.headers["set-cookie"][0], /HttpOnly; SameSite=Strict/);
+    return { cookie: res.headers["set-cookie"][0].split(";")[0] };
+  };
+  const mine = await enter(2), stranger = await enter(3);
+  const details = await ask("/api/card/details", { body: "{}", headers: mine });
+  assert.equal(JSON.parse(details.text).number, "4000000000007101");
+  assert.equal(details.headers["cache-control"], "no-store");
+  assert.equal((await ask("/api/card", { headers: stranger })).text, "null");
+  assert.equal((await ask("/api/card/details", { body: JSON.stringify({ owner: key(2).publicKey.toBase58(), id: "pp_test_1" }), headers: stranger })).status, 400);
+  for (const origin of ["https://evil.test", ""]) assert.equal((await ask("/api/card/freeze", { body: `{"on":true}`, headers: { ...mine, origin } })).status, 403);
+  assert.equal(w.vibed.cards[0].frozen, false);
+  assert.equal(JSON.parse((await ask("/api/card/freeze", { body: `{"on":true}`, headers: mine })).text).frozen, true);
+  assert.equal(JSON.parse((await ask("/api/card/freeze", { body: `{"on":false}`, headers: mine })).text).frozen, false);
+
+  const page = await ask("/");
+  assert.equal(page.status, 200);
+  assert.match(page.headers["content-security-policy"], /script-src 'self'/);
+  for (const path of ["/../job/package.json", "/%2e%2e/job/package.json", "/constructor", "/api/constructor", "/.env"]) assert.equal((await ask(path)).status, 404, path);
+  assert.equal((await ask("/api/submit", { body: "[1]" })).status, 400);
+  assert.equal((await ask("/api/submit", { body: `{"a":"${"x".repeat(11_000)}"}` })).status, 400);
+  w.vibed.down = true;
+  const down = await ask("/api/card", { headers: mine });
+  assert.deepEqual([down.status, /vbd_test|vibed\.test/.test(down.text)], [502, false]);
+  let last;
+  for (let i = 0; i < 250; i++) last = await ask("/api/about");
+  assert.equal(last.status, 429);
+});
+
+test("a declined card payment does not block the next one, and only the newest is sent", async () => {
+  const w = world(), vault = w.addVault();
+  const first = await w.app.prepareLoad({ vault, load: 20 });
+  const second = await w.app.prepareLoad({ vault, load: 5 });
+  await refused(w.app.submit({ id: first.id, tx: w.approve(first) }), /newer card payment/);
+  assert.equal(w.sent.length, 0);
+  assert.equal((await w.app.submit({ id: second.id, tx: w.approve(second) })).status, "sent");
+  // Once one is really on its way, the next has to wait.
+  await refused(w.app.prepareLoad({ vault, load: 5 }), /still open/);
+  // The owner holds a signed copy of the first and could send it alone. If the
+  // vault paid, the card is still loaded.
+  w.land(second.id); w.land(first.id);
+  await w.app.sweep();
+  assert.deepEqual([w.state.orders[first.id].status, w.state.orders[second.id].status], ["done", "done"]);
+});
+
+test("a payment Vibed is still working on is not called done", async () => {
+  const vibed = pretendVibed({ payStatus: "processing" }), w = world({ vibed }), vault = w.addVault();
+  const order = await w.app.prepareLoad({ vault, load: 20 });
+  await w.app.submit({ id: order.id, tx: w.approve(order) });
+  w.land(order.id);
+  await w.app.sweep();
+  assert.equal((await w.app.order({ id: order.id })).status, "loading");
+  for (const payment of vibed.payments.values()) payment.status = "completed";
+  await w.app.sweep();
+  assert.equal((await w.app.order({ id: order.id })).status, "done");
+});
+
+test("a card is never shown to someone else, even if Vibed ignores who asked", async () => {
+  const vibed = pretendVibed(), w = world({ vibed }), owner = w.owner.publicKey.toBase58(), stranger = key(9).publicKey.toBase58();
+  vibed.cards.push({ id: "pp_test_1", status: "active", client_ref: owner, last4: "7101", expiry: "12/29", balance_usd: 20, frozen: false, bought: [] });
+  const honest = vibed.fetch;
+  vibed.fetch = async (url, options) => (url.includes("client_ref=") ? { ok: true, status: 200, json: async () => ({ data: vibed.cards.map(({ bought, ...c }) => c) }) } : honest(url, options));
+  w.app = w.make();
+  assert.equal((await w.app.card(owner)).last4, "7101");
+  assert.equal(await w.app.card(stranger), null);
+  await refused(w.app.cardDetails(stranger), /do not have a card/);
+});

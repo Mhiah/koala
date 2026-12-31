@@ -1,0 +1,91 @@
+// The website's server: the files in web/ and a small JSON API.
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { Refused } from "./service.mjs";
+import { describe } from "../src/round.mjs";
+
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8" };
+const HEADERS = {
+  "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "cross-origin-opener-policy": "same-origin-allow-popups",
+};
+const PER_MINUTE = 240;
+
+export function website({ app, about, vaultView, signin, root, log = () => {}, secure = false }) {
+  // Read once at the start, so a request can only ever name one of these files.
+  const files = new Map(fs.readdirSync(root, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && TYPES[path.extname(f.name)]).map((f) => {
+    const full = path.join(f.parentPath, f.name);
+    return [`/${path.relative(root, full).split(path.sep).join("/")}`, full];
+  }));
+  const visits = new Map();
+  setInterval(() => visits.clear(), 60_000).unref();
+
+  const owner = (req) => signin.owner(/(?:^|;\s*)koala=([^;]+)/.exec(req.headers.cookie ?? "")?.[1]) ?? (() => { throw Object.assign(new Refused("Sign in with your Solana wallet first."), { status: 401 }); })();
+  const num = (q, name) => Number(q.get(name));
+  const reads = {
+    "/api/about": () => about,
+    "/api/balance": (q) => app.balance({ chain: num(q, "chain"), address: q.get("address") }),
+    "/api/quote": (q) => app.quote({ chain: num(q, "chain"), amount: num(q, "amount") }),
+    "/api/vaults": (q) => app.vaults({ owner: q.get("owner") }),
+    "/api/vault": (q) => vaultView(q.get("address")),
+    "/api/order": (q) => app.order({ id: q.get("id") }),
+    "/api/card/price": (q) => app.loadPrice({ owner: q.get("owner"), load: num(q, "load") }),
+    "/api/card": (_, req) => app.card(owner(req)),
+  };
+  const writes = {
+    "/api/vault/open": (b) => app.openVault(b),
+    "/api/vault/deposit": (b) => app.depositPlan(b),
+    "/api/vault/home": (b) => app.prepareHome(b),
+    "/api/card/load": (b) => app.prepareLoad(b),
+    "/api/submit": (b) => app.submit(b),
+    "/api/card/details": (_, req) => app.cardDetails(owner(req)),
+    "/api/card/freeze": (b, req) => app.freeze(owner(req), b.on === true),
+    "/api/card/purchase": (_, req) => app.testPurchase(owner(req)),
+    "/api/signin": (b, req, res) => {
+      const session = signin.start({ host: req.headers.host, owner: String(b.owner), time: String(b.time), signature: String(b.signature) });
+      if (!session) throw Object.assign(new Refused("That signature was not accepted. Try again."), { status: 401 });
+      res.setHeader("set-cookie", `koala=${session}; Path=/api; HttpOnly; SameSite=Strict; Max-Age=1800${secure ? "; Secure" : ""}`);
+      return { ok: true };
+    },
+  };
+
+  const body = async (req) => {
+    let text = "";
+    for await (const part of req) if ((text += part).length > 10_000) throw new Refused("That request is too large.");
+    try {
+      const value = JSON.parse(text);
+      if (value && typeof value === "object" && !Array.isArray(value)) return value;
+    } catch { /* refused below */ }
+    throw new Refused("That request could not be read.");
+  };
+
+  const answer = async (req, res) => {
+    const { pathname, searchParams } = new URL(req.url, "http://koala");
+    if (!pathname.startsWith("/api/")) {
+      const file = files.get(pathname === "/" ? "/index.html" : pathname);
+      if (!file || !["GET", "HEAD"].includes(req.method)) return res.writeHead(404, { "content-type": "text/plain" }).end("Not found");
+      return res.writeHead(200, { "content-type": TYPES[path.extname(file)], "cache-control": file.endsWith(".woff2") ? "max-age=31536000" : "no-cache" }).end(fs.readFileSync(file));
+    }
+    const send = (status, value) => res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(value));
+    try {
+      const from = req.socket.remoteAddress, count = (visits.get(from) ?? 0) + 1;
+      visits.set(from, count);
+      if (count > PER_MINUTE) return send(429, { error: "Too many requests. Wait a minute." });
+      const table = req.method === "GET" ? reads : req.method === "POST" ? writes : {};
+      if (!Object.hasOwn(table, pathname)) return send(404, { error: "Not found" });
+      if (req.method === "GET") return send(200, await reads[pathname](searchParams, req));
+      // Another website may not act through a visitor's session.
+      if (!req.headers.origin || new URL(req.headers.origin).host !== req.headers.host) return send(403, { error: "This request came from another site." });
+      return send(200, await writes[pathname](await body(req), req, res));
+    } catch (error) {
+      if (error instanceof Refused) return send(error.status ?? 400, { error: error.message });
+      log("error", { path: pathname, message: describe(error) });
+      return send(502, { error: "Koala could not reach a service it needs. Nothing was sent. Try again." });
+    }
+  };
+  return http.createServer((req, res) => {
+    for (const [name, value] of Object.entries(HEADERS)) res.setHeader(name, value);
+    answer(req, res).catch((error) => { log("error", { message: describe(error) }); if (!res.headersSent) res.writeHead(500); res.end(); });
+  });
+}

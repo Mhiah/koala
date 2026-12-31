@@ -1,6 +1,6 @@
 // Checks and completes deliveries on Base and Arbitrum. The job's wallet needs
 // only USDC there: Circle's Paymaster takes the gas in USDC.
-import { createPublicClient, encodePacked, hexToBigInt, http, maxUint256, parseAbi } from "viem";
+import { createPublicClient, encodePacked, erc20Abi, hexToBigInt, http, maxUint256, parseAbi, parseEventLogs } from "viem";
 import { createBundlerClient, getUserOperationHash, toSimple7702SmartAccount } from "viem/account-abstraction";
 
 const TRANSMITTER_ABI = parseAbi([
@@ -82,8 +82,23 @@ export function homeSide({ net, wallet }) {
     }
   }
 
+  const usdcOf = (domain, address) => client(domain).readContract({ address: net.homes[domain].usdc, abi: erc20Abi, functionName: "balanceOf", args: [address] });
+
+  /** The USDC a finished transaction paid to `address`, or null if it paid none. */
+  async function landed(domain, hash, address) {
+    const c = client(domain), receipt = await c.getTransactionReceipt({ hash });
+    const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+    const amount = receipt.status !== "success" ? 0n : parseEventLogs({ abi: erc20Abi, eventName: "Transfer", logs: receipt.logs })
+      .filter((l) => same(l.address, net.homes[domain].usdc) && same(l.args.to, address)).reduce((sum, l) => sum + l.args.value, 0n);
+    if (!amount) return null;
+    const { timestamp } = await c.getBlock({ blockNumber: receipt.blockNumber });
+    return { amount: Number(amount), time: Number(timestamp) };
+  }
+
   return {
     received,
+    usdcOf,
+    landed,
     send,
     lookUp,
     async deliver(domain, message, attestation, nonce) {

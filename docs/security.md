@@ -2,7 +2,7 @@
 
 This is our own review, with a second pass by a separate AI reviewer that had not seen our conclusions. It is not an audit, and finding no theft bug does not prove there is none.
 
-**Scope:** `contracts/vault`, and `job` without the second reviewer. Circle's programs, the token program and Solana itself are trusted, not reviewed.
+**Scope:** `contracts/vault`, and `job` and `web` without the second reviewer. Circle's programs, the token program and Solana itself are trusted, not reviewed.
 
 ## Findings
 
@@ -19,6 +19,8 @@ This is our own review, with a second pass by a separate AI reviewer that had no
 | Medium | While Circle was still confirming a transfer, the return job took its short reply to mean there was nothing to deliver, and would have forgotten a stranger's return. | Fixed before first use. Test: `a transfer Circle has not signed yet is not forgotten` |
 | Medium | Returns bundled in one transaction were handled as a group, so a stranger could hold up someone else's delivery by bundling one that fails. | Fixed before first use. Test: `bundling a bad return with someone else's does not hold theirs up` |
 | Medium | Solana's public server refused some requests in the first live run. The job threw away what it had read each time, so it never caught up and returned nothing. | Fixed. It keeps what it has read and reads more slowly. Test: `history keeps successful returns only, oldest first, and moves the bookmark` |
+| Low | The app accepted "constructor" as the name of a home chain. | Fixed before first use. Test: `bad terms are refused and the fee wallet signs nothing` |
+| Low | The app's server could stop between taking a card payment and loading the card. | Handled. It keeps the order and tries again with the same retry key. Test: `if Vibed is down or the server restarts, a paid card still loads, once` |
 | Low | `npm audit` flags `stream-json`, which arrives with Solana's library. | Accepted. The job never loads it. Other flagged libraries were updated or removed from the running job. |
 
 ## Must be done before real money
@@ -37,4 +39,4 @@ It made deliberate breaks that our tests missed: calling a supplied token or sys
 
 - Live mainnet behaviour
 - Circle pausing, blocking an address or upgrading its programs
-- The app and fee sponsor, which are not built yet
+- The app by a second reviewer, or on a public server

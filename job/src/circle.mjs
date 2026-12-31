@@ -16,6 +16,15 @@ export function circleSide({ net, fetch = globalThis.fetch }) {
       return BigInt(high);
     },
 
+    /** What Circle charges to bring USDC from `chain` into a vault. */
+    async depositQuote(chain) {
+      const fees = await get(`/burn/USDC/fees/${chain}/${SOLANA}?forward=true`);
+      const fast = fees?.find?.((f) => f.finalityThreshold === 1000);
+      const forward = fast?.forwardFee?.high;
+      if (!Number.isSafeInteger(forward) || forward <= 0 || !(fast.minimumFee >= 0)) throw new Error("Circle's fee quote was not understood");
+      return { forward, basisPoints: fast.minimumFee };
+    },
+
     async messages(signature) {
       const reply = await get(`/messages/${SOLANA}?transactionHash=${signature}`);
       if (!reply?.messages?.length) return null;

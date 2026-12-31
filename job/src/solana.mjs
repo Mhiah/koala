@@ -4,17 +4,17 @@ import {
   sendAndConfirmTransaction,
 } from "@solana/web3.js";
 
-const CIRCLE = new PublicKey("CCTPV2vPZJS2u2BBsUoscuikbYjnpFmbFsvVuJdgUMQe");
+export const CIRCLE = new PublicKey("CCTPV2vPZJS2u2BBsUoscuikbYjnpFmbFsvVuJdgUMQe");
 const TRANSMITTER = new PublicKey("CCTPV2Sm4AdWt5296sk4P66VBZ7bEhcARwFaaS9YPbeC");
 const TOKEN_PROGRAM_ID = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
 const ASSOCIATED_TOKEN = new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
 const CLOCK = new PublicKey("SysvarC1ock11111111111111111111111111111111");
-const VAULT_SIZE = 78;
+export const VAULT_SIZE = 78;
 const pda = (seeds, program) =>
   PublicKey.findProgramAddressSync(seeds.map((s) => (typeof s === "string" ? Buffer.from(s) : s)), program)[0];
 
 /** The one standard USDC account of a wallet or vault. */
-const usdcAccount = (usdc, holder) => pda([holder.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), usdc.toBuffer()], ASSOCIATED_TOKEN);
+export const usdcAccount = (usdc, holder) => pda([holder.toBuffer(), TOKEN_PROGRAM_ID.toBuffer(), usdc.toBuffer()], ASSOCIATED_TOKEN);
 
 /** Null for an account that is not a vault opened by the program. */
 export function decodeVault(address, data, program) {
@@ -32,6 +32,32 @@ export function decodeVault(address, data, program) {
     chain: data[68],
   };
 }
+
+const u64 = (n) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b; };
+const account = (pubkey, isWritable, isSigner = false) => ({ pubkey, isSigner, isWritable });
+
+export const vaultAddress = (program, owner, id) => pda(["vault", owner.toBuffer(), id], program);
+
+/** Fixes a vault's terms for good. `id` is any 8 bytes the owner has not used. */
+export const openInstruction = ({ program, payer, owner, vault, id, returnAt, home, feeCap, chain }) => new TransactionInstruction({
+  programId: program,
+  data: Buffer.concat([Buffer.from([0]), id, u64(returnAt), Buffer.from(home.slice(2), "hex"), u64(feeCap), Buffer.from([chain])]),
+  keys: [account(payer, true, true), account(owner, false, true), account(vault, true), account(SystemProgram.programId, false)],
+});
+
+/** Moves an exact amount from the vault. The owner must sign. */
+export const spendInstruction = ({ program, usdc, owner, vault, to, amount }) => new TransactionInstruction({
+  programId: program,
+  data: Buffer.concat([Buffer.from([1]), u64(amount)]),
+  keys: [account(owner, false, true), account(vault, false), account(usdcAccount(usdc, vault), true), account(usdc, false), account(to, true), account(TOKEN_PROGRAM_ID, false)],
+});
+
+/** Makes the standard USDC account of a wallet or vault, unless it exists. */
+export const makeUsdcAccount = ({ usdc, payer, holder }) => new TransactionInstruction({
+  programId: ASSOCIATED_TOKEN,
+  data: Buffer.from([1]),
+  keys: [account(payer, true, true), account(usdcAccount(usdc, holder), true), account(holder, false), account(usdc, false), account(SystemProgram.programId, false), account(TOKEN_PROGRAM_ID, false)],
+});
 
 export function returnInstruction({ program, usdc, vault, caller, message, fee, approver }) {
   const v = new PublicKey(vault.address);

@@ -56,13 +56,36 @@ One round, every minute:
 
 The job's Solana wallet needs SOL and its home wallet needs USDC, but no ETH. Both should hold small amounts, because the job is always online.
 
+## The app
+
+The pages in `web` talk to a small server in `job/app`. The person's own wallets approve everything that moves money.
+
+- **Opening a vault:** the server builds the transaction and signs it as the fee payer. The Solana wallet signs it as the owner. Then the Base or Arbitrum wallet sends the USDC through Circle, straight to the vault. The deposit is never offered before the vault exists.
+- **Loading a card:** the owner signs an exact payment from the vault. When Solana confirms it, the server loads the card in Vibed's sandbox. The sandbox moves no USDC, so the payment goes to Koala's own test account.
+- **Going home:** the return job does it on the date. The owner can also do it early. The app says "home" only when the home chain confirms the money arrived.
+
+| Choice | Why | Rejected |
+| --- | --- | --- |
+| The server signs only transactions it built | A browser cannot make the fee wallet pay for anything else | Signing what a browser sends |
+| Each payment is named by its own signature, known before it is sent | The same name is Vibed's retry key, so one payment loads a card once, even after a restart | A new ID per attempt, which could load twice |
+| A new card payment replaces one that was never approved | Declining in a wallet must not lock anyone out | Waiting for the old one to expire |
+| Daily limits per wallet and in total, and the home wallet must hold the USDC first | A stranger cannot empty the fee wallet | Open to all |
+| Only `vbd_test_` keys are accepted | The app can never make a real card or charge | A setting someone could get wrong |
+| Card details need a signed message that names the site and lasts 30 minutes | A wallet address is public, so it proves nothing | Looking cards up by address alone |
+| Plain HTML, CSS and JavaScript, with no outside scripts | Little to load, and nothing from elsewhere can run beside a wallet | A framework and wallet kits |
+
 ## What is trusted
 
 - **Circle:** it can pause transfers, block an address, change its programs or freeze USDC.
 - **Solana:** the return date is compared with the network's clock.
 - **The owner's wallet:** whoever controls it can spend the vault.
 
+- **Koala's server, for the card only:** it takes the card payment and then loads the card. It cannot spend from a vault without the owner.
+
 ## Known limits
+
+- The app keeps its card orders in one file, so it runs as one copy.
+- After a page reload, wallets have to be connected again.
 
 - Someone must trigger the return. The network does not do it alone. If the job is offline, money waits safely in the vault until anyone returns it.
 - A stranger can choose the highest fee the cap allows. They gain nothing.

@@ -1,9 +1,9 @@
-// Breaks the job on purpose, one line at a time, and checks that a test fails
+// Breaks the job and the website on purpose, one line at a time, and checks that a test fails
 // each time. Run with: node tests/breaks.mjs
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const JOB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -62,28 +62,63 @@ const BREAKS = [
   ["call a partial read complete", "round", "if (found.complete) state", "state"],
   ["take a Circle outage for an answer", "circle", "if (!res.ok)", "if (false)"],
   ["accept a nonsense price", "circle", "if (!Number.isSafeInteger(high) || high <= 0)", "if (false)"],
+  // The website's server.
+  ["send a transaction that was changed", "app/service", "if (!tx.signature || bs58.encode(tx.signature) !== id || !tx.verifySignatures())", "if (false)"],
+  ["send a card payment that was replaced", "app/service", "if (order.replaced)", "if (false)"],
+  ["let a declined card payment block the next", "app/service", '["sent", "loading"].includes(o.status))) refuse', '["prepared", "sent", "loading"].includes(o.status))) refuse'],
+  ["allow two card payments at once", "app/service", 'if (earlier.some((o) => ["sent", "loading"].includes(o.status)))', "if (false)"],
+  ["load the card before the vault pays", "app/service", 'if (o.status === "loading") await self', 'if (["sent", "loading"].includes(o.status)) await self'],
+  ["trust a failed payment", "app/service", 'if (seen?.err) o.status = "failed";\n          else if', "if"],
+  ["take a live payment for a test one", "app/service", "if (payment.livemode !== false)", "if (false)"],
+  ["call an unfinished payment done", "app/service", 'if (payment.status === "completed") o.status = "done";', 'o.status = "done"; if (false) {}'],
+  ["no daily limits", "app/service", "    allow(kind, who);\n", ""],
+  ["open a vault for an empty wallet", "app/service", "if (Number(await homes.usdcOf(chain, home)) < amount)", "if (false)"],
+  ["accept any home chain", "app/service", "Number.isInteger(chain) && Object.hasOwn(net.homes, chain)", "net.homes[chain]"],
+  ["accept an old sign-in", "app/signin", "age < FRESH_MS", "true"],
+  ["accept a signature made by another wallet", "app/signin", "if (!verify(", "if (false && !verify("],
+  ["accept a forged session", "app/signin", "timingSafeEqual(given, right)", "true"],
+  ["answer requests from other sites", "app/http", "if (!req.headers.origin || new URL(req.headers.origin).host !== req.headers.host)", "if (false)"],
+  ["say it is home before the home chain does", "app/history", "if (!m?.nonce || !(await homes.received(chain, m.nonce)))", "if (!m?.nonce)"],
+  ["accept a live Vibed key", "app/sandbox", 'if (!/^vbd_test_/.test(key ?? ""))', "if (false)"],
+  ["show a card that belongs to someone else", "app/sandbox", ".filter((c) => c.client_ref === owner)", ""],
+  // The pages.
+  ["round what someone typed", "web/money", '(?:\\.(\\d{1,6}))?$', '(?:\\.(\\d{1,6}))?'],
+  ["call it home while it is on the way", "web/money", "!m.trip?.arrived)) return", "false)) return"],
 ];
 
-const passes = (dir) => spawnSync("node", ["--test", ...fs.readdirSync(path.join(dir, "tests")).filter((f) => f.endsWith(".test.mjs")).map((f) => `tests/${f}`)],
-  { cwd: dir, env: { ...process.env, KOALA_CASES: "100" }, timeout: 120_000 }).status === 0;
+// Each worker has its own copy, laid out as in the repo, so breaks never meet.
 const copy = () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "koala-job-"));
-  for (const part of ["src", "tests", "package.json"]) fs.cpSync(path.join(JOB, part), path.join(dir, part), { recursive: true });
-  fs.symlinkSync(path.join(JOB, "node_modules"), path.join(dir, "node_modules"));
-  return dir;
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "koala-job-"));
+  for (const part of ["src", "app", "tests", "package.json"]) fs.cpSync(path.join(JOB, part), path.join(root, "job", part), { recursive: true });
+  fs.cpSync(path.join(JOB, "../web"), path.join(root, "web"), { recursive: true });
+  fs.symlinkSync(path.join(JOB, "node_modules"), path.join(root, "job/node_modules"));
+  return root;
 };
+const TESTS = fs.readdirSync(path.join(JOB, "tests")).filter((f) => f.endsWith(".test.mjs")).map((f) => `tests/${f}`);
+// A break has to be caught by the tests of its own part: the website or the job.
+const SITE = ["tests/app.test.mjs", "tests/web.test.mjs"];
+const testsOf = (file) => TESTS.filter((t) => SITE.includes(t) === file.includes("/"));
+const passes = (root, tests = TESTS) => new Promise((done) => {
+  spawn("node", ["--test", ...tests], { cwd: path.join(root, "job"), env: { ...process.env, KOALA_CASES: "100" }, timeout: 120_000, stdio: "ignore" }).on("exit", (code) => done(code === 0));
+});
+const place = (root, file) => path.join(root, file.startsWith("web/") ? `${file}.js` : `job/${file.includes("/") ? file : `src/${file}`}.mjs`);
+
 let missed = 0;
-const dir = copy();
-if (!passes(dir)) throw new Error("the undamaged job fails its tests");
-for (const [name, file, from, to] of BREAKS) {
-  const target = path.join(dir, "src", `${file}.mjs`), source = fs.readFileSync(target, "utf8");
-  if (source.split(from).length !== 2) { console.log(`BAD ENTRY  ${name}`); missed += 1; continue; }
-  fs.writeFileSync(target, source.replace(from, () => to));
-  const caught = !passes(dir);
-  fs.writeFileSync(target, source);
-  if (!caught) missed += 1;
-  console.log(`${caught ? "caught    " : "NOT CAUGHT"} ${name}`);
-}
-fs.rmSync(dir, { recursive: true });
+const left = [...BREAKS], control = copy();
+if (!(await passes(control))) throw new Error("the undamaged copy fails its tests");
+fs.rmSync(control, { recursive: true });
+await Promise.all(Array.from({ length: Math.min(4, os.availableParallelism()) }, async () => {
+  const root = copy();
+  for (let entry; (entry = left.shift()); ) {
+    const [name, file, from, to] = entry, target = place(root, file), source = fs.readFileSync(target, "utf8");
+    if (source.split(from).length !== 2) { console.log(`BAD ENTRY  ${name}`); missed += 1; continue; }
+    fs.writeFileSync(target, source.replace(from, () => to));
+    const caught = !(await passes(root, testsOf(file)));
+    fs.writeFileSync(target, source);
+    if (!caught) missed += 1;
+    console.log(`${caught ? "caught    " : "NOT CAUGHT"} ${name}`);
+  }
+  fs.rmSync(root, { recursive: true });
+}));
 console.log(`${BREAKS.length - missed} of ${BREAKS.length} deliberate breaks caught; undamaged control passed`);
 process.exitCode = missed ? 1 : 0;
