@@ -1,0 +1,48 @@
+{
+  "mode": "live, public test networks and Vibed's sandbox",
+  "date": "2026-12-31T11:28:33.201Z",
+  "wallets": "test wallets that approve automatically",
+  "vault": "C19GodFp887Tr4TP69hE32Yt55gbvdE3aVyVd2rsZ7mD",
+  "vibedPayment": "completed",
+  "checks": [
+    {
+      "name": "the vault belongs to the test wallet and returns to its Base address",
+      "pass": true,
+      "detail": "https://explorer.solana.com/address/C19GodFp887Tr4TP69hE32Yt55gbvdE3aVyVd2rsZ7mD?cluster=devnet"
+    },
+    {
+      "name": "the vault is empty",
+      "pass": true
+    },
+    {
+      "name": "the vault was opened",
+      "pass": true,
+      "detail": "https://explorer.solana.com/tx/3eUGXm8qRRPfA3V1mLG7acbBUFCnHe4EJzv7q1wmadqxNJ1YYNpPMHqRPH9Ha8dGG88d7XjqD5xTVNtbcaiP2C3T?cluster=devnet"
+    },
+    {
+      "name": "the deposit left Base",
+      "pass": true,
+      "detail": "17 USDC, https://sepolia.basescan.org/tx/0x9664e9c59f0598172fef77d074e6dddafa562b430bb2c871feed4ba339479828"
+    },
+    {
+      "name": "it reached the vault, less Circle's fee",
+      "pass": true,
+      "detail": "16.914132 USDC, https://explorer.solana.com/tx/2pDnZGCMkLFHatkyfdCiSbdxbTHgiAcWi6d7XRJKhnhKXGMEUujRkjKenJrjrbg4F97vdWZYUifARKY7TukGZRSv?cluster=devnet"
+    },
+    {
+      "name": "loading the card took exactly the price shown",
+      "pass": true,
+      "detail": "15.34 USDC for 5 on the card, https://explorer.solana.com/tx/3kFR9pfxb3omgsXkM7XfhovSzd35KPTqqK6AdHnUCtyn9oTVWGxt1rtSggs6cAYDi63qRA3AmtMBQ4BNNhWukQKW?cluster=devnet"
+    },
+    {
+      "name": "everything left went home",
+      "pass": true,
+      "detail": "1.574132 USDC, https://explorer.solana.com/tx/2swGRmhQWbhyaQhiVoz9Uz89XzUsH6YaEmQU592TDXxeFP5ijPGy6z9gdDxtwgongCPMJWHwuGaaz3gtRfyLdVbR?cluster=devnet"
+    },
+    {
+      "name": "it reached the home address on Base",
+      "pass": true,
+      "detail": "1.515844 USDC, https://sepolia.basescan.org/tx/0xe735d159dcb05bc4c62685ea4597c7948f8a8677707d9f0e9a4a400cd6c3090f"
+    }
+  ]
+}

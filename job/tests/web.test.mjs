@@ -5,13 +5,14 @@ import { test } from "node:test";
 
 // wallets.js listens for browser events as it loads.
 globalThis.addEventListener ??= () => {};
-const { countdown, parse, show, stage, whereItWent } = await import("../../web/money.js");
+const { change, countdown, parse, show, stage, whereItWent } = await import("../../web/money.js");
 const { demo } = await import("../../web/demo.js");
 
 test("an amount is read exactly or not at all", () => {
   for (const [text, micros] of [["50", 50e6], ["50.00", 50e6], ["0.1", 100_000], ["1.000001", 1_000_001], [" 7 ", 7e6]]) assert.equal(parse(text), micros);
   for (const text of ["", ".", "5.", ".5", "-5", "1e3", "1,000", "1.0000001", "5 5", "abc", null, undefined]) assert.equal(parse(text), null, String(text));
   assert.equal(show(1_234_560_000), "1,234.56");
+  assert.deepEqual([change(-2_500_000), change(2_500_000)], ["−2.50", "+2.50"]);
 });
 
 test("the countdown never promises more time than there is", () => {
@@ -46,6 +47,7 @@ test("the demo's money always adds up, and the date sends it home", async () => 
   assert.equal((await d.vault()).balance, 19_010_000); // the figures on the approved design
   assert.equal((await d.card()).balance, 20e6);
   await d.purchase();
+  assert.equal((await d.card()).purchases[0].amount, -2_500_000);
   await assert.rejects(d.load(20), /not hold enough/);
   const later = make(); // the page was reloaded
   later.skip();

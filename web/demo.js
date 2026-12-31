@@ -65,7 +65,7 @@ export function demo({ store = sessionStorage, wait = pause, clock = Date.now } 
       if (w.card.frozen) throw new Stop("The card is frozen, so the test shop refused it.");
       if (w.card.balance < 2_500_000) throw new Stop("There is not enough on the card.");
       w.card.balance -= 2_500_000;
-      w.card.purchases.unshift({ what: "Test shop", amount: 2_500_000, status: "approved", time: new Date(now() * 1000).toISOString() });
+      w.card.purchases.unshift({ what: "Test shop", amount: -2_500_000, status: "success", time: new Date(now() * 1000).toISOString() });
       keep();
     },
     async sendHome() { needVault(); await wait(900); goHome(); keep(); },

@@ -26,6 +26,8 @@
 | App server | `job/tests/app.test.mjs` | Only unchanged transactions are sent, cards load once and only after the vault pays, limits hold, and cards are shown only to their owner |
 | App pages | `job/tests/web.test.mjs` | Amounts are never rounded, and money is called home only when the home chain says so |
 | App journey | `job/tests/journey/run.mjs`, by hand in a browser | Every step works together on a local Solana, with the real vault program and copies of Circle's. Base, Circle's delivery, Vibed and the wallets are pretend. |
+| Live app | `job/tests/journey/live.mjs`, by hand in a browser | The real app opens a vault, receives USDC from Base, loads a card and sends the rest home on public test networks. The result is read back from both chains. Only the wallets' approval buttons are stand-ins. |
+| Vibed's sandbox | `scripts/live/sandbox-card.mjs` | The card code works with Vibed's real sandbox: paying, loading, buying, freezing and topping up |
 | Live | `scripts/live/round-trip.mjs` | The deployed program works on public test networks |
 
 The rules and sequences run twice, against the devnet copy and the mainnet copy of Circle's programs, settings and USDC mint. `SOURCE.txt` in each fixtures folder records when it was copied and its hashes. Only the USDC balances are made up.
@@ -54,9 +56,8 @@ Results are in `evidence/synthetic` for local runs and `evidence/live` for publi
 
 ## Not tested
 
-- The app with real wallets, such as Phantom.
-- The app opening a vault on the public test networks. It has read real vaults there.
-- The app with Vibed's real sandbox. The stand-in is written from Vibed's documentation.
+- The app with real wallets, such as Phantom. In the live trip, test wallets approved every step and paid Base's gas in USDC.
+- The app with Arbitrum on the public test networks. The live trip used Base.
 - Mainnet. The mainnet copy is Circle's real code, but it runs locally.
 - Whether Vibed credits a payment sent by a program.
 - Circle pausing or blocking an address.

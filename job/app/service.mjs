@@ -264,7 +264,8 @@ export function service({ net, conn, sponsor, circle, homes, vibed, state, save,
       if (!found) return null;
       const [card, purchases] = await Promise.all([vibed.card(found.id), vibed.purchases(found.id)]);
       return { last4: card.last4 ?? null, expiry: card.expiry ?? null, balance: card.balance_usd == null ? null : Math.round(card.balance_usd * 1e6), frozen: !!card.frozen || card.status === "frozen",
-        starting: !!card.activation_pending, purchases: purchases.map((p) => ({ what: p.description, amount: Math.round(p.amount_usd * 1e6), status: p.status, time: p.date })) };
+        starting: !!card.activation_pending, // Vibed lists loads here too. They are already shown from the vault's side.
+        purchases: purchases.filter((p) => p.type !== "topup").map((p) => ({ what: p.description, amount: Math.round(p.amount_usd * 1e6), status: p.status, time: p.date })) };
     },
     async cardDetails(owner) {
       const found = (await needCards() && (await firstCard(owner))) ?? refuse("You do not have a card yet.");

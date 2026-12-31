@@ -1,0 +1,72 @@
+{
+  "mode": "live, Vibed sandbox",
+  "date": "2026-12-31T11:28:48.364Z",
+  "checks": [
+    {
+      "name": "the same retry key gives the same payment (first)",
+      "pass": true
+    },
+    {
+      "name": "the payment completes (first)",
+      "pass": true,
+      "detail": "waiting to completed"
+    },
+    {
+      "name": "one card is found by its owner",
+      "pass": true,
+      "detail": "1 found"
+    },
+    {
+      "name": "a stranger finds none",
+      "pass": true
+    },
+    {
+      "name": "the card holds 20.00",
+      "pass": true,
+      "detail": "20"
+    },
+    {
+      "name": "the card details can be shown",
+      "pass": true,
+      "detail": "id,status,client_ref,name,email,type,wallet_method,created_at,last4,expiry,balance_usd,frozen,number,cvv,livemode"
+    },
+    {
+      "name": "a test purchase is listed",
+      "pass": true,
+      "detail": "-2.5"
+    },
+    {
+      "name": "the load is listed too, as a top-up",
+      "pass": true
+    },
+    {
+      "name": "the purchase came off the balance",
+      "pass": true,
+      "detail": "17.5"
+    },
+    {
+      "name": "the card freezes",
+      "pass": true,
+      "detail": "frozen"
+    },
+    {
+      "name": "the card unfreezes",
+      "pass": true,
+      "detail": "active"
+    },
+    {
+      "name": "the same retry key gives the same payment (topup)",
+      "pass": true
+    },
+    {
+      "name": "the payment completes (topup)",
+      "pass": true,
+      "detail": "waiting to completed"
+    },
+    {
+      "name": "a top-up goes to the same card",
+      "pass": true,
+      "detail": "22.5"
+    }
+  ]
+}

@@ -373,3 +373,15 @@ test("a card is never shown to someone else, even if Vibed ignores who asked", a
   assert.equal(await w.app.card(stranger), null);
   await refused(w.app.cardDetails(stranger), /do not have a card/);
 });
+
+test("the card's list shows purchases with their sign, and not the loads", async () => {
+  // Vibed's real sandbox lists loads among the purchases and sends purchases as negative amounts.
+  const w = world(), vault = w.addVault(), owner = w.owner.publicKey.toBase58();
+  const order = await w.app.prepareLoad({ vault, load: 20 });
+  await w.app.submit({ id: order.id, tx: w.approve(order) });
+  w.land(order.id);
+  await w.app.sweep();
+  assert.deepEqual((await w.app.card(owner)).purchases, []);
+  const { balance, purchases } = await w.app.testPurchase(owner);
+  assert.deepEqual([balance, purchases.map((p) => [p.what, p.amount, p.status])], [17_500_000, [["TEST SHOP", -2_500_000, "success"]]]);
+});

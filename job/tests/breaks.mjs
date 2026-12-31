@@ -71,6 +71,8 @@ const BREAKS = [
   ["trust a failed payment", "app/service", 'if (seen?.err) o.status = "failed";\n          else if', "if"],
   ["take a live payment for a test one", "app/service", "if (payment.livemode !== false)", "if (false)"],
   ["call an unfinished payment done", "app/service", 'if (payment.status === "completed") o.status = "done";', 'o.status = "done"; if (false) {}'],
+  ["list a load as a purchase", "app/service", '.filter((p) => p.type !== "topup")', ""],
+  ["show a purchase as money in", "web/money", 'micros < 0 ? "−" : "+"', '"+"'],
   ["no daily limits", "app/service", "    allow(kind, who);\n", ""],
   ["open a vault for an empty wallet", "app/service", "if (Number(await homes.usdcOf(chain, home)) < amount)", "if (false)"],
   ["accept any home chain", "app/service", "Number.isInteger(chain) && Object.hasOwn(net.homes, chain)", "net.homes[chain]"],

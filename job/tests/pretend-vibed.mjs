@@ -32,13 +32,15 @@ export function pretendVibed({ livemode = false, payStatus = "completed" } = {})
       if (pay.status !== "completed") return [200, pay];
       if (pay.type === "card") cards.unshift({ id: `pp_test_${cards.length + 1}`, status: "active", client_ref: pay.client_ref, last4: "7101", expiry: "12/29", balance_usd: pay.amount_usd, frozen: false, bought: [] });
       else cards.find((c) => c.id === pay.card_id).balance_usd += pay.amount_usd;
+      // Seen in the real sandbox: a load is listed with the purchases, as a positive amount.
+      (cards.find((c) => c.id === pay.card_id) ?? cards[0]).bought.unshift({ id: randomUUID(), description: "Top up", amount_usd: pay.amount_usd, type: "topup", status: "success", date: new Date().toISOString() });
       return [200, pay];
     }
     if (p === "/cards") return [200, { data: cards.filter((c) => c.client_ref === url.searchParams.get("client_ref")).map(({ bought, ...c }) => c) }];
     if ((m = /^\/(sandbox\/)?cards\/(\w+)(?:\/(\w+))?$/.exec(p))) {
       const card = cards.find((c) => c.id === m[2]);
       if (!card) return [404, { error: { code: "CARD_NOT_FOUND" } }];
-      if (m[1]) { card.balance_usd -= body.amount_usd; card.bought.unshift({ id: randomUUID(), description: body.merchant, amount_usd: body.amount_usd, status: body.outcome, date: new Date().toISOString() }); return [200, {}]; }
+      if (m[1]) { if (body.outcome === "approved") card.balance_usd -= body.amount_usd; card.bought.unshift({ id: randomUUID(), description: body.merchant, amount_usd: -body.amount_usd, type: "purchase", status: body.outcome === "approved" ? "success" : "declined", date: new Date().toISOString() }); return [200, {}]; }
       if (m[3] === "transactions") return [200, { data: card.bought }];
       if (m[3]) { card.frozen = m[3] === "freeze"; return [200, { id: card.id }]; }
       const { bought, ...shown } = card;

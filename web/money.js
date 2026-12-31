@@ -1,6 +1,8 @@
 // Amounts are millionths of a USDC, as whole numbers. No page or network code
 // here, so all of it can be tested alone.
 export const show = (micros) => (micros / 1e6).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Money in or out, with its sign. */
+export const change = (micros) => `${micros < 0 ? "−" : "+"}${show(Math.abs(micros))}`;
 
 /** What a person typed, or null if it is not an amount. Never rounds. */
 export function parse(text) {

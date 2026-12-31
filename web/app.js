@@ -2,7 +2,7 @@
 // answer the same calls, so every screen is written once.
 import { demo } from "./demo.js";
 import { live } from "./live.js";
-import { atHour, countdown, inFull, onDay, parse, short, show, stage, when, whereItWent } from "./money.js";
+import { atHour, change, countdown, inFull, onDay, parse, short, show, stage, when, whereItWent } from "./money.js";
 import { found, look, onWallets, Stop } from "./wallets.js";
 
 const DAY = 86_400, isDemo = new URLSearchParams(location.search).has("demo");
@@ -123,7 +123,7 @@ const screens = {
         <div class="row between low"><span>${ui.details ? `Expires ${ui.details.expiry}, code ${ui.details.cvv}` : c?.expiry ? `Expires ${c.expiry}` : c ? "" : "Not made yet"}</span><span>Virtual card by Vibed</span></div></div></div>
       ${c && h`<div class="row"><button class="btn sm plain grow" data-do="details">${ui.details ? "Hide details" : "Show details"}</button><button class="btn sm plain grow" data-do="freeze" aria-pressed="${c.frozen}">${c.frozen ? "Unfreeze" : "Freeze"}</button></div>
       <div class="panel"><div class="row between"><span class="soft">On the card</span><span class="big">${c.balance == null ? "…" : big(c.balance)}</span></div>
-        ${purchases.slice(0, 5).map((b) => move("shop", b.what, `${when(Date.parse(b.time) / 1000, world.now())}${b.status === "declined" ? ", declined" : ""}`, `−${show(b.amount)}`))}
+        ${purchases.slice(0, 5).map((b) => move("shop", b.what, `${when(Date.parse(b.time) / 1000, world.now())}${b.status === "declined" ? ", declined" : ""}`, change(b.amount)))}
         ${(v?.moves ?? []).filter((m) => m.kind === "card").slice(0, 5).map((m) => move("in", "Loaded from your vault", when(m.time, world.now()), `+${show(m.load * 1e6)}`))}
         <button class="btn sm wash wide gap" data-do="purchase" ${ui.busy ? new Html("disabled") : ""}>Buy something at the test shop, 2.50</button></div>`}
       </div>
