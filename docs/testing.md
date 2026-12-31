@@ -22,6 +22,7 @@
 | Simulated worlds | `job/tests/round.test.mjs` | All money gets home while strangers interfere, services fail, replies are lost and the job restarts |
 | Job breaks | `job/tests/breaks.mjs` | Damaging any rule of the job makes a test fail |
 | Live job | `job/live.mjs` | The real job returns and rescues money on public test networks |
+| Real run | `job/tests/real-run.test.mjs` | A payment is sent at most once after any interruption, and only Vibed's exact price is paid |
 | Live | `scripts/live/round-trip.mjs` | The deployed program works on public test networks |
 
 The rules and sequences run twice, against the devnet copy and the mainnet copy of Circle's programs, settings and USDC mint. `SOURCE.txt` in each fixtures folder records when it was copied and its hashes. Only the USDC balances are made up.

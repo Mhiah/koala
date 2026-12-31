@@ -1,7 +1,7 @@
 // Checks and completes deliveries on Base and Arbitrum. The job's wallet needs
 // only USDC there: Circle's Paymaster takes the gas in USDC.
 import { createPublicClient, encodePacked, hexToBigInt, http, maxUint256, parseAbi } from "viem";
-import { createBundlerClient, toSimple7702SmartAccount } from "viem/account-abstraction";
+import { createBundlerClient, getUserOperationHash, toSimple7702SmartAccount } from "viem/account-abstraction";
 
 const TRANSMITTER_ABI = parseAbi([
   "function usedNonces(bytes32 nonce) view returns (uint256)",
@@ -22,8 +22,13 @@ export function homeSide({ net, wallet }) {
   const received = async (domain, nonce) =>
     (await client(domain).readContract({ address: net.transmitter, abi: TRANSMITTER_ABI, functionName: "usedNonces", args: [nonce] })) !== 0n;
 
-  /** Sends calls from the job's wallet and returns the transaction hash. */
-  async function send(domain, calls) {
+  const bundlerUrl = (domain) => http(`https://public.pimlico.io/v2/${net.homes[domain].chain.id}/rpc`);
+
+  /**
+   * Sends calls from the job's wallet and returns the transaction hash. `saveId`
+   * is given the operation's ID before it is sent, for `lookUp` after a restart.
+   */
+  async function send(domain, calls, saveId = () => {}) {
     const c = client(domain);
     const { chain, usdc } = net.homes[domain];
     const account = await toSimple7702SmartAccount({ client: c, owner: wallet });
@@ -45,7 +50,7 @@ export function homeSide({ net, wallet }) {
       };
     } };
     const bundler = createBundlerClient({
-      account, client: c, paymaster, transport: http(`https://public.pimlico.io/v2/${chain.id}/rpc`),
+      account, client: c, paymaster, transport: bundlerUrl(domain),
       userOperation: { async estimateFeesPerGas({ bundlerClient }) {
         const { standard } = await bundlerClient.request({ method: "pimlico_getUserOperationGasPrice" });
         return { maxFeePerGas: hexToBigInt(standard.maxFeePerGas), maxPriorityFeePerGas: hexToBigInt(standard.maxPriorityFeePerGas) };
@@ -55,15 +60,32 @@ export function homeSide({ net, wallet }) {
       chainId: chain.id, contractAddress: account.authorization.address,
       nonce: await c.getTransactionCount({ address: wallet.address }),
     });
-    const hash = await bundler.sendUserOperation({ account, authorization, calls });
+    const operation = await bundler.prepareUserOperation({ account, authorization, calls });
+    operation.signature = await account.signUserOperation(operation);
+    const { address: entryPointAddress, version: entryPointVersion } = account.entryPoint;
+    saveId(getUserOperationHash({ chainId: chain.id, entryPointAddress, entryPointVersion, userOperation: operation }));
+    const hash = await bundler.sendUserOperation({ ...operation, account });
     const { receipt, success } = await bundler.waitForUserOperationReceipt({ hash, timeout: 90_000 });
     if (!success) throw new Error(`the call failed in ${receipt.transactionHash}`);
     return receipt.transactionHash;
   }
 
+  /** Null if the network has no record of this operation. */
+  async function lookUp(domain, id) {
+    const bundler = createBundlerClient({ client: client(domain), transport: bundlerUrl(domain) });
+    try {
+      const { receipt, success } = await bundler.getUserOperationReceipt({ hash: id });
+      return { tx: receipt.transactionHash, success };
+    } catch (error) {
+      if (error.name === "UserOperationReceiptNotFoundError") return null;
+      throw error;
+    }
+  }
+
   return {
     received,
     send,
+    lookUp,
     async deliver(domain, message, attestation, nonce) {
       const tx = await send(domain, [
         { to: net.transmitter, abi: TRANSMITTER_ABI, functionName: "receiveMessage", args: [message, attestation] },
