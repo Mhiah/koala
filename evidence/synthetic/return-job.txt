@@ -1,6 +1,6 @@
 mode: simulated on one computer, not a live network
-commit: 65b95e8de0b7ce710168669c5598f81ace14329a
-date: 2026-12-31T03:56:49Z
+commit: 3f52ea653ab3ba5c438d37d12b54b83d27722b89
+date: 2026-12-31T04:16:06Z
 command: KOALA_CASES=5000 npm test
 
 ok 1 - a real vault record is read correctly
@@ -21,7 +21,7 @@ ok 15 - dust is not worth delivering
 ok 16 - the job pays three times per vault in any 24 hours
 ok 17 - the job pays 100 times a day in total, and small transfers only get the first 50
 ok 18 - retries slow down to once an hour
-# 5000 worlds: {"failures":146918,"restarts":19956,"strangers":8056,"refills":22755,"limited":13493,"byJob":17876,"byCircle":17370,"exact":1501}
+# 5000 worlds: {"failures":147606,"restarts":19968,"strangers":8150,"refills":22798,"limited":13641,"byJob":17965,"byCircle":17324,"exact":1497}
 ok 19 - a due vault goes home through Circle and the job pays nothing
 ok 20 - a stranger's zero-fee return is found and delivered in full, once
 ok 21 - a cap below Circle's price costs the owner nothing
@@ -40,12 +40,13 @@ ok 33 - nothing is paid while today's payments cannot be read
 ok 34 - a stranger's own returns do not use up the vault's limit
 ok 35 - old payments are forgotten, so the saved state stays small
 ok 36 - bundling a bad return with someone else's does not hold theirs up
-ok 37 - three stuck deliveries can still be retried
-ok 38 - many tiny vaults cannot drain the job or hold up real money
-ok 39 - strangers returning many vaults with no fee cannot drain the delivery wallet
-ok 40 - large vaults stop at the total limit too, largest first
-ok 41 - state saved before the limit existed still loads
-ok 42 - whatever fails and whoever interferes, all the money gets home
-# pass 42
+ok 37 - a long history read one piece at a time is caught up with, then the job pays
+ok 38 - three stuck deliveries can still be retried
+ok 39 - many tiny vaults cannot drain the job or hold up real money
+ok 40 - strangers returning many vaults with no fee cannot drain the delivery wallet
+ok 41 - large vaults stop at the total limit too, largest first
+ok 42 - state saved before the limit existed still loads
+ok 43 - whatever fails and whoever interferes, all the money gets home
+# pass 43
 # fail 0
 # skipped 0

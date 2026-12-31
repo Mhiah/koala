@@ -1,6 +1,6 @@
 mode: simulated on one computer, not a live network
-commit: 65b95e8de0b7ce710168669c5598f81ace14329a
-date: 2026-12-31T03:56:49Z
+commit: 3f52ea653ab3ba5c438d37d12b54b83d27722b89
+date: 2026-12-31T04:16:06Z
 command: node tests/breaks.mjs
 
 caught     offer Circle the bare quote
@@ -53,6 +53,8 @@ caught     skip a transaction it could not read
 caught     watch failed transactions
 caught     watch transactions Circle had no part in
 caught     read history newest first
+caught     throw away a partial read
+caught     call a partial read complete
 caught     take a Circle outage for an answer
 caught     accept a nonsense price
-52 of 52 deliberate breaks caught; undamaged control passed
+54 of 54 deliberate breaks caught; undamaged control passed
