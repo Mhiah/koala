@@ -105,6 +105,18 @@ await step("test shop", async () => {
   check("one press, one purchase", (await text()).match(/TEST SHOP/g).length === 1);
   await pic("7-card");
 });
+await step("wallet that never answers", async () => {
+  await page.clock.install(); await page.goto(`${URL_}#/vault`);
+  await set({ held: 2_519_000 }); await see("In your vault"); await page.waitForTimeout(7000);
+  await press("Add USDC"); await see("It joins this vault");
+  check("adding starts from what the wallet holds", await page.inputValue("#amount") === "2.51", await page.inputValue("#amount"));
+  await press("Not now"); await set({ held: 212_400_000, silent: true });
+  await press("Send it home now"); await see(/^Approve in Test wallet for Solana$/);
+  await page.clock.fastForward(91_000); await see(/did not answer in time/); await page.waitForTimeout(300);
+  check("an expired request is no longer asked for", await page.locator(".ask").count() === 0);
+  await set({ silent: false }); await page.waitForTimeout(1500);
+  check("a late answer is not used", /did not answer in time/.test(await text()) && !/USDC is home/.test(await text()));
+});
 await step("home", async () => {
   await page.goto(`${URL_}#/vault`); await press("Send it home now"); await see(/USDC is home/); await page.waitForTimeout(500);
   const t = await text(), n = (label) => Number(new RegExp(`${label}\\s+[−+]?([\\d.]+)`).exec(t)?.[1]);

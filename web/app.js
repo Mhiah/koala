@@ -274,7 +274,8 @@ async function act(name, work) {
     ui.failed = name;
     ui.error = error instanceof Stop ? error.message : "Something went wrong. Check your vault before you try again.";
   }
-  if (mine === run) Object.assign(ui, { busy: null, progress: null });
+  // A wallet that never answered may still have its window open, but that request is over.
+  if (mine === run) Object.assign(ui, { busy: null, progress: null, asking: null });
   draw();
   await refresh();
 }
@@ -286,7 +287,7 @@ const actions = {
   load: (v, el) => (el.closest(".pick") ? Object.assign(ui, { load: Number(v), picked: true, price: null }) : act("load", async () => { await world.load(ui.load, ui.vault.address); ui.details = null; })),
   wallets: (_, el) => { opener = el.dataset.do; look(); Object.assign(ui, { wallets: true, error: null }); },
   amount: (v) => { ui.amount = show(Number(v)).replaceAll(",", ""); ui.error = null; },
-  add: (v) => { actions.amount(v || 10e6); ui.adding = true; go("vault"); },
+  add: (v) => { actions.amount(v || (ui.held >= 1e6 ? Math.min(10e6, Math.floor(ui.held / 1e4) * 1e4) : 10e6)); ui.adding = true; go("vault"); },
   less: () => { ui.adding = false; ui.error = null; },
   // Only offered while connecting or signing in, where a late answer moves no money.
   stop: () => { run++; Object.assign(ui, { busy: null, asking: null, error: null }); },
@@ -353,4 +354,4 @@ try {
 draw();
 await refresh();
 // The live app looks again every few seconds, but not in a tab nobody is watching.
-setInterval(() => { if (!document.hidden && !ui.busy && (page() === "vault" || page() === "card")) refresh(); }, isDemo ? 30_000 : 6_000);
+setInterval(() => { if (document.hidden || (page() !== "vault" && page() !== "card")) return; if (ui.busy) draw(); else refresh(); }, isDemo ? 30_000 : 6_000);

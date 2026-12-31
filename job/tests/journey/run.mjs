@@ -156,7 +156,7 @@ const wallet = {
   "/test/message": ({ text }) => sign(null, Buffer.from(text, "base64"), secret).toString("base64"),
   // Lets a tester make things go wrong: {"decline":true}, {"failNext":true}, {"holdBack":true}, {"silent":true}, {"gas":false}, {"account":"other"}.
   // {"gift":5} puts USDC straight into the newest vault on Solana.
-  "/test/set": async (change) => { if (change.account) change.account = change.account === "other" ? OTHER : HOME; if ("vibedDown" in change) world.down = change.vibedDown; if (change.gift) { const [v] = await app.vaults({ owner: owner.publicKey.toBase58() }); const { token } = await app.readVault(v.address); await sendAndConfirmTransaction(conn, new Transaction().add(createMintToInstruction(usdc, new PublicKey(token), printer.publicKey, change.gift * 1e6)), [printer]); } Object.assign(base, change); return Object.fromEntries(["held", "approved", "account", "chainId", "count"].map((k) => [k, String(base[k])])); },
+  "/test/set": async (change) => { if (change.account) change.account = change.account === "other" ? OTHER : HOME; if ("vibedDown" in change) world.down = change.vibedDown; if ("held" in change) change.held = BigInt(change.held); if (change.gift) { const [v] = await app.vaults({ owner: owner.publicKey.toBase58() }); const { token } = await app.readVault(v.address); await sendAndConfirmTransaction(conn, new Transaction().add(createMintToInstruction(usdc, new PublicKey(token), printer.publicKey, change.gift * 1e6)), [printer]); } Object.assign(base, change); return Object.fromEntries(["held", "approved", "account", "chainId", "count"].map((k) => [k, String(base[k])])); },
 };
 http.createServer(async (req, res) => {
   if (!wallet[req.url]) return site.emit("request", req, res);
