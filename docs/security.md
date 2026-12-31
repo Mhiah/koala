@@ -23,6 +23,8 @@ This is our own review, with a second pass by a separate AI reviewer that had no
 
 ## Must be done before real money
 
+The program is on mainnet, but nobody should use it until these are done.
+
 1. Lock the program, by removing its upgrade key. Until then, whoever holds the key can replace the program and take every vault.
 2. Publish a verified build, so anyone can confirm the deployed program matches this code.
 3. Run the return job somewhere reliable, with an alert when its wallets run low.

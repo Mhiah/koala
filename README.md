@@ -2,7 +2,7 @@
 
 A time-boxed Solana card for people whose USDC is on another chain. Money you don't spend goes home on the date you chose.
 
-**Status:** the vault program and the return job are built and tested on public test networks. Nothing here is audited or on mainnet. Do not send it real money.
+**Status:** the vault program and the return job are built and tested on public test networks. The vault program is also [deployed on Solana mainnet](deployments/mainnet.json), but it has not been used there, is not locked and is not audited. Do not send it real money.
 
 ## The vault
 

@@ -1,0 +1,10 @@
+{
+  "network": "solana-mainnet",
+  "program": "3Ttj2zmcur8raLMKfUL2k68H4gJW8naHxgRDSViZP9FF",
+  "deployTx": "https://explorer.solana.com/tx/5D28WWeG5YfF3EeXT3j4DRL3c6hdQmbECA2tCBnzEKhaBRAKEEqTCqWMii9YrbcJUsxQhPFhX2r4iegFbT9CDoRP",
+  "sourceCommit": "12490fd00b9868b7e1ecad9671a071b737b13375",
+  "sha256": "bb3c47edb82181a7c19e61ca0d27a918f3629da7ee6bdb80b4879e3946c41aff",
+  "upgradeable": true,
+  "upgradeAuthority": "AAFyZmb8ujnADKUXfb8vrWpKeXLPxXgCi3CmAJUKaFKe",
+  "lamportsSpent": 52013975
+}
