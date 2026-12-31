@@ -165,6 +165,7 @@ const steps = {
     const genesis = await again(() => conn.getGenesisHash());
     if (genesis !== net.genesis) throw new Error("this is not the expected Solana network");
     ok(`network is ${REHEARSE ? "the test network" : "Solana mainnet and Base"}`);
+    await keys.vibed.checkKey();
     const price = onlineCardPrice(await keys.vibed.pricing(), LOAD_USD);
     ok(`Vibed accepts your key. An online card with $${LOAD_USD} on it costs ${usd(price)} USDC`);
     const fee = await depositFee();

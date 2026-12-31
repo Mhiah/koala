@@ -34,6 +34,8 @@ test("a retry reuses its key, and an error never shows the API key", async () =>
     return { ok: false, status: 401, json: async () => ({ error: { code: "UNAUTHORIZED", message: "bad key" } }) };
   } });
   await assert.rejects(vibed.askForPayment("same", 5), (e) => /401 UNAUTHORIZED/.test(e.message) && !e.message.includes("secret"));
+  await assert.rejects(vibed.checkKey(), /401/);
+  assert.match(calls[1].url, /\/balance$/);
   assert.equal(calls[0].headers["idempotency-key"], "same");
   assert.deepEqual(JSON.parse(calls[0].body), { type: "card", card_type: "online", amount_usd: 5 });
 });

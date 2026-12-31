@@ -41,6 +41,8 @@ export function vibedSide({ key, url = "https://vibed.cards/api/v1", fetch = glo
   };
   return {
     pricing: () => call("/pricing"),
+    // The price list is public. This needs a working key.
+    checkKey: () => call("/balance"),
     // The same key gets the same payment back, so a retry never makes a second.
     askForPayment: (retryKey, load) => call("/payments", { method: "POST", headers: { "idempotency-key": retryKey },
       body: JSON.stringify({ type: "card", card_type: "online", amount_usd: load }) }),
