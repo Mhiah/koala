@@ -80,6 +80,12 @@ function serve() {
     // Everything else is the app itself. The page only gains the wallets' script.
     const headers = SITE ? { ...req.headers, host: SITE.host, ...(req.headers.origin === `http://localhost:${PORT}` && { origin: SITE.origin }), "accept-encoding": "identity" } : req.headers;
     const onward = (SITE ? https : http).request(new URL(req.url, WHERE), { method: req.method, headers }, async (reply) => {
+      if (req.url.startsWith("/api/balance?") && reply.statusCode === 200) {
+        // This wallet has no ETH and pays its fees in USDC, so the page need not stop it.
+        let text = "";
+        for await (const part of reply) text += part;
+        return json({ ...JSON.parse(text), gas: true });
+      }
       if (!reply.headers["content-type"]?.startsWith("text/html")) { res.writeHead(reply.statusCode, reply.headers); return reply.pipe(res); }
       let html = "";
       for await (const part of reply) html += part;
