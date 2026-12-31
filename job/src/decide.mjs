@@ -35,5 +35,22 @@ export function decideDelivery({ received, status, forwardState, amount, age }) 
   return { act: "deliver" };
 }
 
+/** The job pays for this many returns, and this many deliveries, per vault per day. */
+export const PAID_PER_DAY = 3;
+const DAY = 24 * 3600;
+
+/**
+ * When the job may next pay for this vault, given when it paid before. A vault
+ * over the limit waits, so nobody can empty the job's wallets by refilling one
+ * vault, and no money is refused for good.
+ */
+export function nextAllowed(paidAt, now) {
+  const latest = [...paidAt].sort((a, b) => b - a);
+  return latest.length < PAID_PER_DAY ? now : Math.max(now, latest[PAID_PER_DAY - 1] + DAY);
+}
+
+/** Payments too old to matter to the limit. */
+export const forgettable = (paidAt, now) => paidAt + DAY <= now;
+
 /** Seconds to wait before trying again: 1, 2, 4 minutes and so on, up to an hour. */
 export const retryDelay = (failures) => Math.min(60 * 2 ** (failures - 1), 3600);

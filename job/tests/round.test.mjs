@@ -9,13 +9,14 @@ const QUOTE = 80_000n;
 function world({ vaults, chance = () => false }) {
   const w = {
     time: 10_000, vaults: vaults.map((v, i) => ({ address: `vault${i}`, returnAt: 0, home: `0xAB${i}`, feeCap: 200_000n, chain: 6, balance: 0n, ...v })),
-    history: [], transfers: new Map(), landed: new Map(), log: [], delivered: 0, feesPaid: 0n, state: newState(), saves: 0,
+    history: [], transfers: new Map(), landed: new Map(), log: [], delivered: 0, jobPaid: [], lostReplies: 0, feesPaid: 0n, state: newState(), saves: 0,
   };
   const flaky = (name) => { if (chance(name)) throw new Error(`${name} failed at https://rpc.example/?key=SECRET`); };
-  w.burn = (vault, fee, extra = {}) => {
+  w.history.push({ signature: "opening", time: 0, payer: "owner", accounts: [], opening: true });
+  w.burn = (vault, fee, extra = {}, payer = "stranger") => {
     const signature = `sig${w.history.length}`, amount = vault.balance;
     vault.balance = 0n;
-    w.history.push({ signature, time: w.time });
+    w.history.push({ signature, time: w.time, payer, accounts: [payer, vault.address] });
     w.transfers.set(signature, { nonce: `n${signature}`, chain: vault.chain, sender: vault.address, recipient: vault.home.toLowerCase(),
       amount, fee, message: `m${signature}`, attestation: "a", at: w.time, ...extra });
     return signature;
@@ -29,7 +30,9 @@ function world({ vaults, chance = () => false }) {
     for (const t of w.transfers.values())
       if (!t.stuck && t.fee >= QUOTE && w.time - t.at >= 60 && !w.landed.has(t.nonce)) land(t, t.fee);
   };
+  const lost = () => { if (chance("lost reply")) { w.lostReplies += 1; throw new Error("timed out"); } };
   w.solana = {
+    me: "job",
     now: async () => { flaky("now"); return w.time; },
     vaults: async () => { flaky("vaults"); return w.vaults.map((v) => ({ ...v })); },
     returnHome: async (v, fee) => {
@@ -38,15 +41,16 @@ function world({ vaults, chance = () => false }) {
       assert.ok(w.time >= real.returnAt && fee <= real.feeCap, "the vault program would refuse this");
       if (real.balance <= fee) throw new Error("nothing to return");
       w.feesPaid += fee;
-      const signature = w.burn(real, fee);
+      const signature = w.burn(real, fee, {}, "job");
+      w.jobPaid.push({ kind: "return", vault: v.address, time: w.time });
       // It went through, but the reply was lost.
-      if (chance("lost reply")) throw new Error("timed out");
+      lost();
       return signature;
     },
     returnsSince: async (cursor) => {
       flaky("history");
       const from = cursor ? w.history.findIndex((h) => h.signature === cursor) + 1 : 0;
-      return { returns: w.history.slice(from), cursor: w.history.at(-1)?.signature ?? cursor };
+      return { returns: w.history.slice(from).filter((h) => !h.opening), cursor: w.history.at(-1)?.signature ?? cursor };
     },
   };
   w.circle = {
@@ -67,10 +71,14 @@ function world({ vaults, chance = () => false }) {
       const t = [...w.transfers.values()].find((x) => x.message === message);
       land(t, 0n);
       w.delivered += 1;
-      if (chance("lost reply")) throw new Error("timed out");
+      w.jobPaid.push({ kind: "delivery", vault: t.sender, time: w.time });
+      lost();
       return `0x${message}`;
     },
   };
+  // The most the job paid for one vault in any 24 hours.
+  w.worstDay = (kind) => Math.max(0, ...w.jobPaid.filter((p) => p.kind === kind).map((p) =>
+    w.jobPaid.filter((q) => q.kind === kind && q.vault === p.vault && q.time >= p.time && q.time < p.time + 86_400).length));
   // State goes through text, as it does on disk.
   w.round = async (seconds = 60) => {
     const result = await runRound({ ...w, state: w.state, save: async (s) => { w.saved = JSON.stringify(s); w.saves += 1; }, log: (event, d) => w.log.push({ event, ...d }) });
@@ -181,6 +189,122 @@ test("losing the bookmark repeats no delivery", async () => {
   assert.equal(w.delivered, 1);
 });
 
+test("refilling a due vault cannot drain the job, and the money still gets home", async () => {
+  const w = world({ vaults: [{ balance: 5_000_000n, feeCap: 0n }, { balance: 0n }] });
+  for (let i = 0; i < 1440; i++) {
+    if (i < 1000 && w.vaults[0].balance === 0n) w.vaults[0].balance = 100_000n;
+    if (i === 500) w.vaults[1].balance = 5_000_000n;
+    await w.round();
+  }
+  assert.equal(w.worstDay("return"), 3);
+  assert.equal(w.jobPaid.filter((p) => p.vault === "vault0").length, 6);
+  assert.equal(w.arrived(1), 5_000_000n - 88_000n, "other vaults are not held up");
+  assert.equal(w.log.filter((l) => l.event === "limit").length, 1, "said once, not every minute");
+  await rounds(w, 60);
+  assert.equal(w.vaults[0].balance, 0n);
+  assert.equal(w.arrived(0), 5_000_000n + 3n * 100_000n);
+});
+
+test("a flood of small zero-fee returns delays a large delivery by a day at most", async () => {
+  const w = world({ vaults: [{ balance: 0n }] });
+  for (let i = 0; i < 50; i++) { w.vaults[0].balance = 100_000n; w.burn(w.vaults[0], 0n); }
+  await rounds(w, 5);
+  assert.equal(w.delivered, 3);
+  w.vaults[0].balance = 50_000_000n;
+  w.burn(w.vaults[0], 0n);
+  await rounds(w, 1440);
+  assert.equal(w.worstDay("delivery"), 3);
+  assert.ok([...w.landed.values()].some((l) => l.amount === 50_000_000n));
+});
+
+test("a return whose reply was lost still counts towards the limit", async () => {
+  let losing = true;
+  const w = world({ vaults: [{ balance: 5_000_000n }], chance: (name) => losing && name === "lost reply" });
+  for (let i = 0; i < 20; i++) { if (w.vaults[0].balance === 0n) w.vaults[0].balance = 1_000_000n; await w.round(); }
+  assert.equal(w.worstDay("return"), 3);
+  losing = false;
+  // A restart does not reset the count, even without the saved state.
+  w.state = newState();
+  await rounds(w, 5);
+  assert.equal(w.worstDay("return"), 3);
+});
+
+test("nothing is paid while today's payments cannot be read", async () => {
+  let down = true;
+  const w = world({ vaults: [{ balance: 5_000_000n }], chance: (name) => down && name === "history" });
+  await rounds(w, 5);
+  assert.equal(w.jobPaid.length, 0);
+  down = false;
+  await rounds(w, 5);
+  assert.equal(w.arrived(0), 5_000_000n - 88_000n);
+});
+
+test("a stranger's own returns do not use up the vault's limit", async () => {
+  const w = world({ vaults: [{ balance: 0n }] });
+  for (let i = 0; i < 3; i++) { w.vaults[0].balance = 1_000_000n; w.burn(w.vaults[0], 88_000n); }
+  await rounds(w, 3);
+  w.vaults[0].balance = 1_000_000n;
+  await w.round();
+  assert.equal(w.jobPaid.length, 1);
+});
+
+test("old payments are forgotten, so the saved state stays small", async () => {
+  const w = world({ vaults: [{ balance: 5_000_000n, feeCap: 0n }] });
+  await rounds(w, 5);
+  assert.equal(Object.keys(w.state.paid).length, 1);
+  w.time += 86_400;
+  await w.round();
+  assert.deepEqual(w.state.paid, {});
+});
+
+// Regression: one bad transfer used to hold up everything after it.
+test("bundling a bad return with someone else's does not hold theirs up", async () => {
+  for (const bad of ["undeliverable", "over its limit"]) {
+    const w = world({ vaults: [{ balance: 0n }, { balance: 0n }] });
+    if (bad === "over its limit") {
+      for (let i = 0; i < 3; i++) { w.vaults[0].balance = 1_000_000n; w.burn(w.vaults[0], 0n); }
+      await rounds(w, 5);
+    }
+    w.vaults[0].balance = 1_000_000n;
+    w.vaults[1].balance = 5_000_000n;
+    const first = w.burn(w.vaults[0], 0n);
+    // Circle takes the second one's fee and stalls, so it has to wait a while.
+    const second = w.burn(w.vaults[1], 88_000n, { stuck: true });
+    w.history.pop();
+    const single = w.circle.messages;
+    w.circle.messages = async (s) => {
+      if (s !== first) return single(s);
+      const both = [await single(first), await single(second)];
+      return both.includes(null) ? null : both.flat();
+    };
+    const deliver = w.home.deliver;
+    w.home.deliver = async (c, message) => {
+      if (bad === "undeliverable" && message === `m${first}`) throw new Error("this address cannot receive USDC");
+      return deliver(c, message);
+    };
+    await rounds(w, 20);
+    assert.equal(w.arrived(1), 5_000_000n, bad);
+    assert.equal(Object.keys(w.state.pending).length, 1, `${bad}: the bad one is still being watched`);
+  }
+});
+
+test("three stuck deliveries can still be retried", async () => {
+  let down = true;
+  const w = world({ vaults: [{ balance: 0n }], chance: (name) => down && name === "deliver" });
+  for (let i = 0; i < 3; i++) { w.vaults[0].balance = 1_000_000n; w.burn(w.vaults[0], 0n); }
+  await rounds(w, 5);
+  down = false;
+  await rounds(w, 10);
+  assert.equal(w.delivered, 3);
+});
+
+test("state saved before the limit existed still loads", async () => {
+  const w = world({ vaults: [{ balance: 5_000_000n }] });
+  w.state = { cursor: null, pending: {} };
+  await rounds(w, 5);
+  assert.equal(w.arrived(0), 5_000_000n - 88_000n);
+});
+
 // Small repeatable random number generator, so a failing seed can be rerun.
 const random = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -191,7 +315,7 @@ const random = (seed) => () => {
 
 test("whatever fails and whoever interferes, all the money gets home", async () => {
   const cases = Number(process.env.KOALA_CASES ?? 300);
-  const seen = { failures: 0, restarts: 0, strangers: 0, byJob: 0, byCircle: 0 };
+  const seen = { failures: 0, restarts: 0, strangers: 0, refills: 0, limited: 0, byJob: 0, byCircle: 0 };
   for (let seed = 1; seed <= cases; seed++) {
     const r = random(seed);
     let broken = true;
@@ -208,19 +332,29 @@ test("whatever fails and whoever interferes, all the money gets home", async () 
         const fee = BigInt(Math.floor(r() * Number(v.feeCap)));
         if (v.balance > fee) { w.burn(v, fee, { stuck: r() < 0.3 }); seen.strangers += 1; }
       }
+      if (r() < 0.3 && w.time >= v.returnAt && v.balance === 0n) {
+        const extra = 100_000n + BigInt(Math.floor(r() * 1e5));
+        v.balance += extra;
+        deposited[w.vaults.indexOf(v)] += extra;
+        seen.refills += 1;
+      }
       if (r() < 0.1) { w.restart(); seen.restarts += 1; }
       // A whole-round failure is what main.mjs catches.
       await w.round().catch(() => {});
       w.time += w.time % 7;
     }
     broken = false;
-    for (let i = 0; i < 150; i++) await w.round();
+    for (let i = 0; i < 400; i++) await w.round(3600);
     const lost = w.vaults.map((v, i) => deposited[i] - w.arrived(i));
     w.vaults.forEach((v, i) => {
       assert.equal(v.balance, 0n, `seed ${seed}: vault ${i} not emptied`);
-      assert.ok(lost[i] >= 0n && lost[i] <= v.feeCap, `seed ${seed}: vault ${i} is missing ${lost[i]}`);
+      assert.ok(lost[i] >= 0n && lost[i] <= v.feeCap * BigInt(w.history.length), `seed ${seed}: vault ${i} is missing ${lost[i]}`);
     });
     assert.deepEqual(w.state.pending, {}, `seed ${seed}: still waiting`);
+    for (const kind of ["return", "delivery"])
+      assert.ok(w.worstDay(kind) <= 3 + w.lostReplies, `seed ${seed}: paid for ${w.worstDay(kind)} in a day`);
+    if (w.lostReplies === 0) seen.exact = (seen.exact ?? 0) + 1;
+    seen.limited += w.log.filter((l) => l.event === "limit").length;
     seen.byJob += w.delivered;
     seen.byCircle += w.landed.size - w.delivered;
   }

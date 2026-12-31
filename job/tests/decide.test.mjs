@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chooseFee, decideDelivery, decideReturn, retryDelay } from "../src/decide.mjs";
+import { chooseFee, decideDelivery, decideReturn, forgettable, nextAllowed, retryDelay } from "../src/decide.mjs";
 
 const due = { now: 1000, returnAt: 1000, balance: 5_000_000n, feeCap: 200_000n, quote: 80_000n };
 
@@ -52,6 +52,17 @@ test("an unsigned transfer always waits, however old", () => {
 test("dust is not worth delivering", () => {
   assert.equal(decideDelivery({ ...sent, forwardState: "FAILED", amount: 99_999n }).act, "leave");
   assert.equal(decideDelivery({ ...sent, forwardState: "FAILED", amount: 100_000n }).act, "deliver");
+});
+
+test("the job pays three times per vault in any 24 hours", () => {
+  assert.equal(nextAllowed([], 1000), 1000);
+  assert.equal(nextAllowed([990, 995], 1000), 1000);
+  assert.equal(nextAllowed([995, 100, 990], 1000), 100 + 86_400);
+  assert.equal(nextAllowed([995, 100, 990, 50], 1000), 100 + 86_400, "older payments do not extend the wait");
+  assert.equal(nextAllowed([1, 2, 3], 86_400), 86_401);
+  assert.equal(nextAllowed([1, 2, 3], 86_401), 86_401);
+  assert.equal(forgettable(1, 86_400), false);
+  assert.equal(forgettable(1, 86_401), true);
 });
 
 test("retries slow down to once an hour", () => {

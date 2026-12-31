@@ -62,6 +62,8 @@ export function returnInstruction({ program, usdc, vault, caller, message, fee, 
 export function solanaSide({ net, payer, conn = new Connection(net.solanaRpc, "confirmed") }) {
   const program = new PublicKey(net.program), usdc = new PublicKey(net.usdc);
   return {
+    me: payer?.publicKey.toBase58(),
+
     async now() {
       return Number((await conn.getAccountInfo(CLOCK)).data.readBigInt64LE(32));
     },
@@ -103,7 +105,9 @@ export function solanaSide({ net, payer, conn = new Connection(net.solanaRpc, "c
         const { staticAccountKeys } = tx.transaction.message;
         const loaded = tx.meta.loadedAddresses;
         const keys = [...staticAccountKeys, ...(loaded?.writable ?? []), ...(loaded?.readonly ?? [])];
-        if (keys.some((k) => k.equals(CIRCLE))) returns.push({ signature, time: blockTime ?? tx.blockTime });
+        if (!keys.some((k) => k.equals(CIRCLE))) continue;
+        const accounts = keys.map((k) => k.toBase58());
+        returns.push({ signature, time: blockTime ?? tx.blockTime, payer: accounts[0], accounts });
       }
       return { returns, cursor: all.at(-1)?.signature ?? cursor };
     },

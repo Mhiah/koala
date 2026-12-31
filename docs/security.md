@@ -14,8 +14,9 @@ This is our own review, with a second pass by a separate AI reviewer that had no
 | Low | Circle moves at most 10 million USDC per message, so a larger balance cannot go home in one return. | Accepted. The owner can spend it below the limit. Test: `circles_message_limit` |
 | Low | If Circle introduces a minimum fee above a vault's saved cap, that vault's return stops working. The owner can still spend. | Accepted. The app should not offer very low caps. |
 | Low | Anyone can create a second USDC account in a vault's name and return its contents. The real balance is untouched. | Accepted. Apps must read the vault's main USDC account, not count returns. Test: `a_side_account_does_not_affect_the_vault` |
-| Low | Someone can run down the job's wallets by refilling a due vault again and again. Users' money is safe, but automatic returns would stop. | Open. Keep small balances and an alert, and add a limit per vault before real money. |
+| Low | Someone could run down the job's wallets by refilling a due vault again and again. Users' money is safe, but automatic returns would stop. | Reduced. The job pays for 3 returns and 3 deliveries per vault per day. Opening many vaults is still possible, so keep small balances and an alert. Test: `refilling a due vault cannot drain the job, and the money still gets home` |
 | Medium | While Circle was still confirming a transfer, the return job took its short reply to mean there was nothing to deliver, and would have forgotten a stranger's return. | Fixed before first use. Test: `a transfer Circle has not signed yet is not forgotten` |
+| Medium | Returns bundled in one transaction were handled as a group, so a stranger could hold up someone else's delivery by bundling one that fails. | Fixed before first use. Test: `bundling a bad return with someone else's does not hold theirs up` |
 | Low | `npm audit` flags `stream-json`, which arrives with Solana's library. | Accepted. The job never loads it. Other flagged libraries were updated or removed from the running job. |
 
 ## Must be done before real money

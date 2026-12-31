@@ -47,7 +47,8 @@ test("history keeps successful returns only, oldest first, and moves the bookmar
     getTransaction: async (s) => known[s] ?? null,
   };
   const side = solanaSide({ net, payer: null, conn });
-  assert.deepEqual(await side.returnsSince("start"), { returns: [{ signature: "old", time: 6 }, { signature: "new", time: 9 }], cursor: "new" });
+  const paid = { payer: net.program, accounts: [net.program, circle.toBase58()] };
+  assert.deepEqual(await side.returnsSince("start"), { returns: [{ signature: "old", time: 6, ...paid }, { signature: "new", time: 9, ...paid }], cursor: "new" });
   // An unreadable transaction must not be skipped over.
   delete known.old;
   await assert.rejects(side.returnsSince("start"), /could not read old/);

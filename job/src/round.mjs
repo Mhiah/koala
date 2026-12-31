@@ -3,52 +3,74 @@
 //
 // The job holds no power over any vault. The chains are the source of truth and
 // `state` is only a bookmark, so losing it costs time and nothing else.
-import { PATIENCE_SECONDS, decideDelivery, decideReturn, retryDelay } from "./decide.mjs";
+import { PATIENCE_SECONDS, decideDelivery, decideReturn, forgettable, nextAllowed, retryDelay } from "./decide.mjs";
 
 /** Only transactions that carry no transfer at all are ever dropped this way. */
 const GIVE_UP_SECONDS = 7 * 24 * 3600;
 
-export const newState = () => ({ cursor: null, pending: {} });
+export const newState = () => ({ cursor: null, pending: {}, paid: {} });
 
 /**
- * solana: now(), vaults(), returnHome(vault, fee), returnsSince(cursor)
+ * solana: me, now(), vaults(), returnHome(vault, fee), returnsSince(cursor)
  * circle: quote(chain), messages(signature), null when Circle has not seen it
  * home:   received(chain, nonce), deliver(chain, message, attestation, nonce)
  */
 export async function runRound({ solana, circle, home, state, save, log }) {
   const now = await solana.now();
   const vaults = await solana.vaults();
+  forgetOldPayments(state, now);
   const quotes = new Map();
   const quoteFor = (chain) => {
     if (!quotes.has(chain)) quotes.set(chain, circle.quote(chain));
     return quotes.get(chain);
   };
 
+  // Reading history back, rather than remembering our own returns, is what
+  // catches a stranger's return with a fee Circle will not accept.
+  await attempt(log, "history", {}, async () => {
+    const found = await solana.returnsSince(state.cursor);
+    for (const { signature, time, payer, accounts } of found.returns) {
+      state.pending[signature] ??= { time, failures: 0, retryAt: 0 };
+      // Counts returns we paid for but never heard back about.
+      if (payer !== solana.me || forgettable(time, now)) continue;
+      for (const v of vaults) if (accounts.includes(v.address)) paymentsFor(state, v.address).returns[signature] ??= time;
+    }
+    state.cursor = found.cursor;
+    await save(state);
+  });
+
   for (const vault of vaults) {
+    // Without any history, today's payments are unknown.
+    if (!state.cursor) break;
     // Skip the fee lookup for vaults that cannot be returned yet.
     if (vault.balance === 0n || now < vault.returnAt) continue;
     await attempt(log, "return", { vault: vault.address }, async () => {
       const choice = decideReturn({ ...vault, now, quote: await quoteFor(vault.chain) });
       if (choice.act !== "return") return log(choice.act, { vault: vault.address, why: choice.why });
+      const paid = paymentsFor(state, vault.address);
+      const allowed = nextAllowed(Object.values(paid.returns), now);
+      if (allowed > now) {
+        // Said once, not every minute.
+        if (paid.told !== allowed) log("limit", { vault: vault.address, amount: vault.balance, until: allowed });
+        paid.told = allowed;
+        return;
+      }
       const tx = await solana.returnHome(vault, choice.fee);
+      paid.returns[tx] = now;
+      await save(state);
       log("returned", { vault: vault.address, amount: vault.balance, fee: choice.fee, tx });
     });
   }
 
-  // Reading history back, rather than remembering our own returns, is what
-  // catches a stranger's return with a fee Circle will not accept.
-  await attempt(log, "history", {}, async () => {
-    const found = await solana.returnsSince(state.cursor);
-    for (const { signature, time } of found.returns) state.pending[signature] ??= { time, failures: 0, retryAt: 0 };
-    state.cursor = found.cursor;
-    await save(state);
-  });
-
   const known = new Map(vaults.map((v) => [v.address, v]));
-  for (const [signature, entry] of Object.entries(state.pending)) {
+  // Largest first, so small transfers cannot use up a vault's daily limit while
+  // a large one waits.
+  const size = ([, entry]) => entry.amount ?? Infinity;
+  const queue = Object.entries(state.pending).sort((a, b) => (size(a) === size(b) ? 0 : size(b) - size(a)));
+  for (const [signature, entry] of queue) {
     if (now < entry.retryAt) continue;
     const ok = await attempt(log, "delivery", { signature }, async () => {
-      if (await settle({ circle, home, log, known, signature, age: now - entry.time })) delete state.pending[signature];
+      if (await settle({ circle, home, log, known, signature, entry, state, save, now })) delete state.pending[signature];
     });
     if (!ok) {
       entry.failures += 1;
@@ -60,7 +82,8 @@ export async function runRound({ solana, circle, home, state, save, log }) {
 }
 
 /** True once nothing in this transaction needs watching any more. */
-async function settle({ circle, home, log, known, signature, age }) {
+async function settle({ circle, entry, signature, log, now, ...rest }) {
+  const age = now - entry.time;
   const messages = await circle.messages(signature);
   if (!messages && age > GIVE_UP_SECONDS) {
     log("leave", { signature, why: "Circle has never seen a transfer in it" });
@@ -70,41 +93,86 @@ async function settle({ circle, home, log, known, signature, age }) {
     log("wait", { signature, why: "Circle has not seen it yet" });
     return false;
   }
-  let finished = true;
+  // One transaction can carry several people's returns. Each is handled alone,
+  // so nobody can hold up someone else's by bundling a bad one with it.
+  let next = Infinity, failure;
   for (const m of messages) {
-    // Circle leaves out the details until it has signed.
-    if (!m.sender) {
-      log("wait", { signature, why: "Circle has not signed it yet" });
-      finished = false;
-      continue;
-    }
-    const vault = known.get(m.sender);
-    // A node that is behind may not list a new vault yet.
-    if (!vault && age < PATIENCE_SECONDS) {
-      finished = false;
-      continue;
-    }
-    // A transaction can carry other people's transfers. Those are not ours to
-    // pay for.
-    if (!vault || vault.chain !== m.chain || vault.home.toLowerCase() !== m.recipient.toLowerCase()) continue;
-    const received = await home.received(m.chain, m.nonce);
-    const choice = decideDelivery({ ...m, received, age });
-    const about = { vault: m.sender, signature, amount: m.amount };
-    if (choice.act === "done") {
-      log("home", { ...about, tx: m.forwardTx });
-    } else if (choice.act === "leave") {
-      log("leave", { ...about, why: choice.why });
-    } else if (choice.act === "wait") {
-      log("wait", { ...about, why: choice.why });
-      finished = false;
-    } else {
-      const tx = await home.deliver(m.chain, m.message, m.attestation, m.nonce);
-      // Only the home chain can say it arrived.
-      if (!(await home.received(m.chain, m.nonce))) throw new Error(`delivery ${tx} did not register`);
-      log("delivered", { ...about, reason: m.forwardError ?? "Circle took too long", tx });
+    try {
+      next = Math.min(next, await settleOne({ m, age, signature, entry, log, now, ...rest }));
+    } catch (error) {
+      failure ??= error;
     }
   }
-  return finished;
+  // Look again next round if anything is moving, even if something else failed.
+  if (next <= now) {
+    if (failure) log("error", { step: "delivery", signature, message: describe(failure) });
+    return false;
+  }
+  if (failure) throw failure;
+  if (next === Infinity) return true;
+  entry.retryAt = next;
+  return false;
+}
+
+/** When to look at this transfer again, or Infinity once it is finished. */
+async function settleOne({ m, age, signature, entry, home, log, known, state, save, now }) {
+  // Circle leaves out the details until it has signed.
+  if (!m.sender) {
+    log("wait", { signature, why: "Circle has not signed it yet" });
+    return now;
+  }
+  const vault = known.get(m.sender);
+  // A node that is behind may not list a new vault yet.
+  if (!vault && age < PATIENCE_SECONDS) return now;
+  // Other people's transfers are not ours to pay for.
+  if (!vault || vault.chain !== m.chain || vault.home.toLowerCase() !== m.recipient.toLowerCase()) return Infinity;
+  const received = await home.received(m.chain, m.nonce);
+  const choice = decideDelivery({ ...m, received, age });
+  const about = { vault: m.sender, signature, amount: m.amount };
+  if (choice.act === "done") {
+    // Said once, even while something else in the transaction is waiting.
+    if (!entry.home?.includes(m.nonce)) log("home", { ...about, tx: m.forwardTx });
+    entry.home = [...new Set([...(entry.home ?? []), m.nonce])];
+    return Infinity;
+  }
+  if (choice.act === "leave") {
+    log("leave", { ...about, why: choice.why });
+    return Infinity;
+  }
+  if (choice.act === "wait") {
+    log("wait", { ...about, why: choice.why });
+    return now;
+  }
+  // Trying the same transfer again does not count twice: it can only land once.
+  const { deliveries } = paymentsFor(state, m.sender);
+  const allowed = m.nonce in deliveries ? now : nextAllowed(Object.values(deliveries), now);
+  if (allowed > now) {
+    entry.amount = Math.max(entry.amount ?? 0, Number(m.amount));
+    log("limit", { ...about, until: allowed });
+    return allowed;
+  }
+  // Counted first, in case it lands and we never hear back.
+  deliveries[m.nonce] = now;
+  await save(state);
+  const tx = await home.deliver(m.chain, m.message, m.attestation, m.nonce);
+  // Only the home chain can say it arrived.
+  if (!(await home.received(m.chain, m.nonce))) throw new Error(`delivery ${tx} did not register`);
+  log("delivered", { ...about, reason: m.forwardError ?? "Circle took too long", tx });
+  entry.home = [...(entry.home ?? []), m.nonce];
+  return Infinity;
+}
+
+function paymentsFor(state, vault) {
+  state.paid ??= {};
+  return (state.paid[vault] ??= { returns: {}, deliveries: {} });
+}
+
+function forgetOldPayments(state, now) {
+  for (const [vault, paid] of Object.entries(state.paid ?? {})) {
+    for (const kind of [paid.returns, paid.deliveries])
+      for (const [id, time] of Object.entries(kind)) if (forgettable(time, now)) delete kind[id];
+    if (!Object.keys(paid.returns).length && !Object.keys(paid.deliveries).length) delete state.paid[vault];
+  }
 }
 
 /** Runs one piece of work. A failure is logged and never stops the others. */
