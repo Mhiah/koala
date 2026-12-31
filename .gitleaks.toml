@@ -2,9 +2,10 @@
 useDefault = true
 
 [[allowlists]]
-description = "Public testnet addresses: Circle's TokenMessengerV2 and devnet USDC"
+description = "Public addresses: Circle's TokenMessengerV2, devnet USDC and Circle's Solana program"
 regexTarget = "secret"
 regexes = [
   '''^0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA$''',
   '''^4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU$''',
+  '''^CCTPV2vPZJS2u2BBsUoscuikbYjnpFmbFsvVuJdgUMQe$''',
 ]
