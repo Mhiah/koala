@@ -6,7 +6,7 @@ import { describe, newState, runRound } from "../src/round.mjs";
 
 const QUOTE = 80_000n;
 
-function world({ vaults, chance = () => false }) {
+function world({ vaults, chance = () => false, limits }) {
   const w = {
     time: 10_000, vaults: vaults.map((v, i) => ({ address: `vault${i}`, returnAt: 0, home: `0xAB${i}`, feeCap: 200_000n, chain: 6, balance: 0n, ...v })),
     history: [], transfers: new Map(), landed: new Map(), log: [], delivered: 0, jobPaid: [], lostReplies: 0, feesPaid: 0n, state: newState(), saves: 0,
@@ -50,7 +50,10 @@ function world({ vaults, chance = () => false }) {
     returnsSince: async (cursor) => {
       flaky("history");
       const from = cursor ? w.history.findIndex((h) => h.signature === cursor) + 1 : 0;
-      return { returns: w.history.slice(from).filter((h) => !h.opening), cursor: w.history.at(-1)?.signature ?? cursor };
+      const unread = w.history.slice(from);
+      // A busy node may stop answering after a few.
+      const some = unread.length > 1 && chance("partial") ? unread.slice(0, 1) : unread;
+      return { returns: some.filter((h) => !h.opening), cursor: some.at(-1)?.signature ?? cursor, complete: some.length === unread.length };
     },
   };
   w.circle = {
@@ -79,9 +82,14 @@ function world({ vaults, chance = () => false }) {
   // The most the job paid for one vault in any 24 hours.
   w.worstDay = (kind) => Math.max(0, ...w.jobPaid.filter((p) => p.kind === kind).map((p) =>
     w.jobPaid.filter((q) => q.kind === kind && q.vault === p.vault && q.time >= p.time && q.time < p.time + 86_400).length));
+  // The same across all vaults.
+  w.worstTotal = (kind) => {
+    const times = w.jobPaid.filter((p) => p.kind === kind).map((p) => p.time);
+    return Math.max(0, ...times.map((from) => times.filter((t) => t >= from && t < from + 86_400).length));
+  };
   // State goes through text, as it does on disk.
   w.round = async (seconds = 60) => {
-    const result = await runRound({ ...w, state: w.state, save: async (s) => { w.saved = JSON.stringify(s); w.saves += 1; }, log: (event, d) => w.log.push({ event, ...d }) });
+    const result = await runRound({ ...w, limits, state: w.state, save: async (s) => { w.saved = JSON.stringify(s); w.saves += 1; }, log: (event, d) => w.log.push({ event, ...d }) });
     w.time += seconds;
     w.circleWorks();
     return result;
@@ -288,6 +296,16 @@ test("bundling a bad return with someone else's does not hold theirs up", async 
   }
 });
 
+test("a long history read one piece at a time is caught up with, then the job pays", async () => {
+  let slow = true;
+  const w = world({ vaults: [{ balance: 5_000_000n }, { balance: 0n }], chance: (name) => slow && name === "partial" });
+  for (let i = 0; i < 4; i++) { w.vaults[1].balance = 1_000_000n; w.burn(w.vaults[1], 88_000n); }
+  await rounds(w, 4);
+  assert.equal(w.jobPaid.length, 0, "not before it knows what was paid today");
+  await rounds(w, 3);
+  assert.equal(w.arrived(0), 5_000_000n - 88_000n);
+});
+
 test("three stuck deliveries can still be retried", async () => {
   let down = true;
   const w = world({ vaults: [{ balance: 0n }], chance: (name) => down && name === "deliver" });
@@ -296,6 +314,39 @@ test("three stuck deliveries can still be retried", async () => {
   down = false;
   await rounds(w, 10);
   assert.equal(w.delivered, 3);
+});
+
+test("many tiny vaults cannot drain the job or hold up real money", async () => {
+  const tiny = Array.from({ length: 80 }, () => ({ balance: 100_000n, feeCap: 0n }));
+  const w = world({ vaults: [...tiny, { balance: 50_000_000n, feeCap: 0n, returnAt: 40_000 }] });
+  for (let i = 0; i < 600; i++) {
+    for (const v of w.vaults.slice(0, 80)) if (v.balance === 0n) v.balance = 100_000n;
+    await w.round();
+  }
+  assert.equal(w.worstTotal("return"), 51);
+  assert.equal(w.worstTotal("delivery"), 51);
+  assert.equal(w.arrived(80), 50_000_000n, "the real vault went straight home");
+  assert.ok(w.log.filter((l) => l.event === "limit").length <= 80, "each vault is mentioned once");
+  for (let i = 0; i < 200; i++) await w.round(3600);
+  assert.ok(w.vaults.every((v) => v.balance === 0n), "the rest gets home over the next days");
+  assert.deepEqual(w.state.pending, {});
+});
+
+test("strangers returning many vaults with no fee cannot drain the delivery wallet", async () => {
+  const w = world({ vaults: Array.from({ length: 80 }, () => ({ balance: 100_000n })) });
+  for (const v of w.vaults) w.burn(v, 0n);
+  await rounds(w, 60);
+  assert.equal(w.delivered, 50);
+  for (let i = 0; i < 40; i++) await w.round(3600);
+  assert.equal(w.delivered, 80);
+});
+
+test("large vaults stop at the total limit too, largest first", async () => {
+  const w = world({ vaults: Array.from({ length: 6 }, (_, i) => ({ balance: BigInt(i + 5) * 1_000_000n })), limits: { perVault: 3, total: 4, small: 2, large: 5_000_000n } });
+  await rounds(w, 10);
+  assert.deepEqual(w.jobPaid.map((p) => p.vault), ["vault5", "vault4", "vault3", "vault2"]);
+  for (let i = 0; i < 30; i++) await w.round(3600);
+  assert.equal(w.jobPaid.length, 6);
 });
 
 test("state saved before the limit existed still loads", async () => {
@@ -324,7 +375,9 @@ test("whatever fails and whoever interferes, all the money gets home", async () 
       balance: 100_000n + BigInt(Math.floor(r() * 5e6)), chain: r() < 0.5 ? 6 : 3,
       feeCap: BigInt(Math.floor(r() * 200_000)), returnAt: 10_000 + Math.floor(r() * 1200),
     }));
-    const w = world({ vaults, chance });
+    // Low limits, so that they are reached often.
+    const limits = { perVault: 3, total: 8, small: 4, large: 2_500_000n };
+    const w = world({ vaults, chance, limits });
     const deposited = w.vaults.map((v) => v.balance);
     for (let step = 0; step < 40; step++) {
       const v = w.vaults[Math.floor(r() * w.vaults.length)];
@@ -353,6 +406,8 @@ test("whatever fails and whoever interferes, all the money gets home", async () 
     assert.deepEqual(w.state.pending, {}, `seed ${seed}: still waiting`);
     for (const kind of ["return", "delivery"])
       assert.ok(w.worstDay(kind) <= 3 + w.lostReplies, `seed ${seed}: paid for ${w.worstDay(kind)} in a day`);
+    for (const kind of ["return", "delivery"])
+      assert.ok(w.worstTotal(kind) <= limits.total + w.lostReplies, `seed ${seed}: paid for ${w.worstTotal(kind)} in a day in total`);
     if (w.lostReplies === 0) seen.exact = (seen.exact ?? 0) + 1;
     seen.limited += w.log.filter((l) => l.event === "limit").length;
     seen.byJob += w.delivered;

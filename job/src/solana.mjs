@@ -59,7 +59,7 @@ export function returnInstruction({ program, usdc, vault, caller, message, fee, 
   ] });
 }
 
-export function solanaSide({ net, payer, conn = new Connection(net.solanaRpc, "confirmed") }) {
+export function solanaSide({ net, payer, conn = new Connection(net.solanaRpc, "confirmed"), readGapMs = 300 }) {
   const program = new PublicKey(net.program), usdc = new PublicKey(net.usdc);
   return {
     me: payer?.publicKey.toBase58(),
@@ -88,7 +88,11 @@ export function solanaSide({ net, payer, conn = new Connection(net.solanaRpc, "c
       return sendAndConfirmTransaction(conn, tx, [payer, message]);
     },
 
-    /** Finalized transactions that used both the vault program and Circle's. */
+    /**
+     * Finalized transactions that used both the vault program and Circle's,
+     * oldest first. If the node stops answering partway, this returns what it
+     * has with `complete: false`, and the next call carries on from there.
+     */
     async returnsSince(cursor) {
       const all = [];
       for (let before; ; ) {
@@ -98,18 +102,31 @@ export function solanaSide({ net, payer, conn = new Connection(net.solanaRpc, "c
         before = page.at(-1).signature;
       }
       const returns = [];
+      let reached = cursor;
       for (const { signature, err, blockTime } of all.reverse()) {
-        if (err) continue;
-        const tx = await conn.getTransaction(signature, { commitment: "finalized", maxSupportedTransactionVersion: 0 });
-        if (!tx) throw new Error(`could not read ${signature}`);
-        const { staticAccountKeys } = tx.transaction.message;
-        const loaded = tx.meta.loadedAddresses;
-        const keys = [...staticAccountKeys, ...(loaded?.writable ?? []), ...(loaded?.readonly ?? [])];
-        if (!keys.some((k) => k.equals(CIRCLE))) continue;
-        const accounts = keys.map((k) => k.toBase58());
-        returns.push({ signature, time: blockTime ?? tx.blockTime, payer: accounts[0], accounts });
+        if (!err) {
+          let tx;
+          try {
+            // Public nodes refuse bursts.
+            await new Promise((done) => setTimeout(done, readGapMs));
+            tx = await conn.getTransaction(signature, { commitment: "finalized", maxSupportedTransactionVersion: 0 });
+            if (!tx) throw new Error(`could not read ${signature}`);
+          } catch (error) {
+            // No progress at all is a failure. Otherwise keep what was read.
+            if (reached === cursor) throw error;
+            return { returns, cursor: reached, complete: false };
+          }
+          const { staticAccountKeys } = tx.transaction.message;
+          const loaded = tx.meta.loadedAddresses;
+          const keys = [...staticAccountKeys, ...(loaded?.writable ?? []), ...(loaded?.readonly ?? [])];
+          if (keys.some((k) => k.equals(CIRCLE))) {
+            const accounts = keys.map((k) => k.toBase58());
+            returns.push({ signature, time: blockTime ?? tx.blockTime, payer: accounts[0], accounts });
+          }
+        }
+        reached = signature;
       }
-      return { returns, cursor: all.at(-1)?.signature ?? cursor };
+      return { returns, cursor: reached, complete: true };
     },
   };
 }

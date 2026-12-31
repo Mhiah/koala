@@ -1,0 +1,51 @@
+mode: simulated on one computer, not a live network
+commit: 65b95e8de0b7ce710168669c5598f81ace14329a
+date: 2026-12-31T03:56:49Z
+command: KOALA_CASES=5000 npm test
+
+ok 1 - a real vault record is read correctly
+ok 2 - records the program did not open are ignored
+ok 3 - a real return transaction is rebuilt exactly
+ok 4 - history keeps successful returns only, oldest first, and moves the bookmark
+ok 5 - Circle's real refusal is understood
+ok 6 - unsigned, unseen and broken replies are kept apart
+ok 7 - the price comes from Circle's real quote, and nonsense is refused
+ok 8 - the fee is 10% over the quote, rounded up, and never above the cap
+ok 9 - a cap below the quote means a zero fee, not a wasted one
+ok 10 - nothing is returned before the date, to the second
+ok 11 - small balances go home free when that is worth it, and stay put when not
+ok 12 - only the home chain can say money arrived
+ok 13 - the job steps in when Circle refuses, or after 15 minutes
+ok 14 - an unsigned transfer always waits, however old
+ok 15 - dust is not worth delivering
+ok 16 - the job pays three times per vault in any 24 hours
+ok 17 - the job pays 100 times a day in total, and small transfers only get the first 50
+ok 18 - retries slow down to once an hour
+# 5000 worlds: {"failures":146918,"restarts":19956,"strangers":8056,"refills":22755,"limited":13493,"byJob":17876,"byCircle":17370,"exact":1501}
+ok 19 - a due vault goes home through Circle and the job pays nothing
+ok 20 - a stranger's zero-fee return is found and delivered in full, once
+ok 21 - a cap below Circle's price costs the owner nothing
+ok 22 - if Circle takes the fee and stalls, the job delivers after 15 minutes
+ok 23 - a transfer Circle has not signed yet is not forgotten
+ok 24 - transfers that are not a vault's own are never paid for
+ok 25 - a vault the node has not listed yet is waited for
+ok 26 - one failing vault does not hold up the others
+ok 27 - failures wait longer each time, and web addresses never reach the log
+ok 28 - the log says why a payment failed, on one line
+ok 29 - losing the bookmark repeats no delivery
+ok 30 - refilling a due vault cannot drain the job, and the money still gets home
+ok 31 - a flood of small zero-fee returns delays a large delivery by a day at most
+ok 32 - a return whose reply was lost still counts towards the limit
+ok 33 - nothing is paid while today's payments cannot be read
+ok 34 - a stranger's own returns do not use up the vault's limit
+ok 35 - old payments are forgotten, so the saved state stays small
+ok 36 - bundling a bad return with someone else's does not hold theirs up
+ok 37 - three stuck deliveries can still be retried
+ok 38 - many tiny vaults cannot drain the job or hold up real money
+ok 39 - strangers returning many vaults with no fee cannot drain the delivery wallet
+ok 40 - large vaults stop at the total limit too, largest first
+ok 41 - state saved before the limit existed still loads
+ok 42 - whatever fails and whoever interferes, all the money gets home
+# pass 42
+# fail 0
+# skipped 0

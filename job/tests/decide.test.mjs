@@ -54,15 +54,27 @@ test("dust is not worth delivering", () => {
   assert.equal(decideDelivery({ ...sent, forwardState: "FAILED", amount: 100_000n }).act, "deliver");
 });
 
+const limit = (vault, now, all = [], amount = 1n) => nextAllowed({ vault, all, amount, now });
+
 test("the job pays three times per vault in any 24 hours", () => {
-  assert.equal(nextAllowed([], 1000), 1000);
-  assert.equal(nextAllowed([990, 995], 1000), 1000);
-  assert.equal(nextAllowed([995, 100, 990], 1000), 100 + 86_400);
-  assert.equal(nextAllowed([995, 100, 990, 50], 1000), 100 + 86_400, "older payments do not extend the wait");
-  assert.equal(nextAllowed([1, 2, 3], 86_400), 86_401);
-  assert.equal(nextAllowed([1, 2, 3], 86_401), 86_401);
+  assert.equal(limit([], 1000), 1000);
+  assert.equal(limit([990, 995], 1000), 1000);
+  assert.equal(limit([995, 100, 990], 1000), 100 + 86_400);
+  assert.equal(limit([995, 100, 990, 50], 1000), 100 + 86_400, "older payments do not extend the wait");
+  assert.equal(limit([1, 2, 3], 86_400), 86_401);
+  assert.equal(limit([1, 2, 3], 86_401), 86_401);
   assert.equal(forgettable(1, 86_400), false);
   assert.equal(forgettable(1, 86_401), true);
+});
+
+test("the job pays 100 times a day in total, and small transfers only get the first 50", () => {
+  const paid = (n) => Array.from({ length: n }, (_, i) => 100 + i);
+  assert.equal(limit([], 1000, paid(49), 4_999_999n), 1000);
+  assert.equal(limit([], 1000, paid(50), 4_999_999n), 100 + 86_400);
+  assert.equal(limit([], 1000, paid(50), 5_000_000n), 1000);
+  assert.equal(limit([], 1000, paid(99), 5_000_000n), 1000);
+  assert.equal(limit([], 1000, paid(100), 5_000_000n), 100 + 86_400);
+  assert.equal(limit([500, 600, 700], 1000, paid(50), 1n), 500 + 86_400, "the longer wait wins");
 });
 
 test("retries slow down to once an hour", () => {

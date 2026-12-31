@@ -46,9 +46,15 @@ test("history keeps successful returns only, oldest first, and moves the bookmar
     },
     getTransaction: async (s) => known[s] ?? null,
   };
-  const side = solanaSide({ net, payer: null, conn });
+  const side = solanaSide({ net, payer: null, conn, readGapMs: 0 });
   const paid = { payer: net.program, accounts: [net.program, circle.toBase58()] };
-  assert.deepEqual(await side.returnsSince("start"), { returns: [{ signature: "old", time: 6, ...paid }, { signature: "new", time: 9, ...paid }], cursor: "new" });
+  assert.deepEqual(await side.returnsSince("start"), { returns: [{ signature: "old", time: 6, ...paid }, { signature: "new", time: 9, ...paid }], cursor: "new", complete: true });
+  // Regression: a refusal partway used to throw away everything already read,
+  // so a slow public node kept the job from ever catching up.
+  const last = known.new;
+  delete known.new;
+  assert.deepEqual(await side.returnsSince("start"), { returns: [{ signature: "old", time: 6, ...paid }], cursor: "bad", complete: false });
+  known.new = last;
   // An unreadable transaction must not be skipped over.
   delete known.old;
   await assert.rejects(side.returnsSince("start"), /could not read old/);

@@ -35,19 +35,25 @@ export function decideDelivery({ received, status, forwardState, amount, age }) 
   return { act: "deliver" };
 }
 
-/** The job pays for this many returns, and this many deliveries, per vault per day. */
-export const PAID_PER_DAY = 3;
+/**
+ * What the job will pay for in any 24 hours. Returns and deliveries are counted
+ * separately. Transfers under `large` may only use the first `small` of the
+ * total, so filling it with tiny vaults cannot hold up real money.
+ */
+export const LIMITS = { perVault: 3, total: 100, small: 50, large: 5_000_000n };
 const DAY = 24 * 3600;
 
-/**
- * When the job may next pay for this vault, given when it paid before. A vault
- * over the limit waits, so nobody can empty the job's wallets by refilling one
- * vault, and no money is refused for good.
- */
-export function nextAllowed(paidAt, now) {
+const nextFree = (paidAt, limit, now) => {
   const latest = [...paidAt].sort((a, b) => b - a);
-  return latest.length < PAID_PER_DAY ? now : Math.max(now, latest[PAID_PER_DAY - 1] + DAY);
-}
+  return latest.length < limit ? now : Math.max(now, latest[limit - 1] + DAY);
+};
+
+/**
+ * When the job may pay for this, given when it paid for this vault and for all
+ * vaults. Anything over a limit waits. Nothing is refused for good.
+ */
+export const nextAllowed = ({ vault, all, amount, now, limits = LIMITS }) =>
+  Math.max(nextFree(vault, limits.perVault, now), nextFree(all, amount >= limits.large ? limits.total : limits.small, now));
 
 /** Payments too old to matter to the limit. */
 export const forgettable = (paidAt, now) => paidAt + DAY <= now;

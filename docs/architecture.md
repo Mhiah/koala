@@ -50,7 +50,8 @@ One round, every minute:
 | Offers nothing if the cap is below the price | Circle keeps the fee even when it refuses to deliver | Offering the cap |
 | Leaves amounts under 0.10 USDC | Sending them can cost more than they are worth | Always sending |
 | Pays for at most 3 returns and 3 deliveries per vault per day | Refilling one vault over and over cannot empty the job's wallets. Later money waits and is never refused. | No limit, or a lifetime limit that could strand money |
-| Delivers the largest waiting transfer first | A flood of small ones cannot hold up a large one for more than a day | Oldest first |
+| Pays for at most 100 returns and 100 deliveries a day in total, and transfers under 5 USDC only get the first 50 | Caps what the job can lose in a day, however many vaults someone opens. Tiny vaults cannot use up the part kept for real money. | One plain total, which tiny vaults could fill to delay everyone |
+| Handles the largest first | A flood of small ones cannot hold up a large one for more than a day | Oldest first |
 | Keeps only a bookmark and today's payments on disk | Losing it repeats some reading. Paid returns are counted again from Solana, but delivery counts start over. | A database |
 
 The job's Solana wallet needs SOL and its home wallet needs USDC, but no ETH. Both should hold small amounts, because the job is always online.
@@ -69,7 +70,8 @@ The job's Solana wallet needs SOL and its home wallet needs USDC, but no ETH. Bo
 - The program cannot refuse USDC sent straight to its account, so any limit per person belongs in the app.
 - The program cannot check that the owner controls the home address. A smart contract wallet may not exist at the same address on another chain.
 - Tokens other than USDC sent to a vault cannot be recovered.
-- The job pays for some deliveries itself, and a SOL deposit for each return it makes. A daily limit per vault stops one vault from draining it, but someone could still open many vaults to do so. Users' money would stay safe, but automatic returns would stop until the wallets are topped up.
+- The job pays for some deliveries itself, and a SOL deposit for each return it makes. Daily limits per vault and in total cap that. At the total limit, a return can use at most about 0.15 SOL a day, most of it a deposit Circle holds. 100 deliveries cost about 0.70 USDC at the gas prices seen on the test networks.
+- Someone willing to move at least 5 USDC through each of many vaults could still use up the whole daily total. Automatic returns would then wait up to a day. Money stays in the vault, and its owner or anyone else can still send it home.
 - After three paid returns in a day, more money sent to a vault that is already due waits up to a day, unless its owner or anyone else returns it.
 - The SOL Circle holds as a deposit for each return, about 0.0018, can be reclaimed by the job's wallet. The job does not do that yet.
 - The SOL used to open a vault, about 0.0013, is not refunded.
