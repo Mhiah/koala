@@ -1,0 +1,8 @@
+{
+  "network": "solana-devnet",
+  "program": "3Ttj2zmcur8raLMKfUL2k68H4gJW8naHxgRDSViZP9FF",
+  "deployTx": "https://explorer.solana.com/tx/2UL3gsKGCedZLbbktqCF72aa5ezeHQP1TtH8HKiwR9gADiCA2kULYUZu36JTxjzSrx4v4BJ1rqqLvknZr1zUJYn7?cluster=devnet",
+  "sourceCommit": "bf0841035adafa91b3ebacf78f286304c04686b7",
+  "sha256": "a425a9926b085c03a14a1978cd6230f70285fba861ee7ac778d9433a982b34da",
+  "upgradeable": true
+}
