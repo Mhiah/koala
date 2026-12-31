@@ -1,0 +1,150 @@
+{
+  "checks": [
+    {
+      "name": "deposit vault opened",
+      "pass": true,
+      "detail": "https://explorer.solana.com/tx/2mazb4SDXTzkHDUbjazTnW9pLbMsr4SSnHdfoxrWacTvoRgXkJZRRmQC77ZWHQJDLyciqRT3TqbPtr5xM4X1PNhS?cluster=devnet"
+    },
+    {
+      "name": "base vault opened",
+      "pass": true,
+      "detail": "https://explorer.solana.com/tx/4W4UDgyry6soXJVhGNEo5YJzr9QQeEZ9Qop38vUMprdAyy9AMaNhDZTFZ7q9qJVKFPY8BpvDPEzu1uNzKMo2AV9P?cluster=devnet"
+    },
+    {
+      "name": "arbitrum vault opened",
+      "pass": true,
+      "detail": "https://explorer.solana.com/tx/2YhYPYUfEQHmGL3UjnFyywHuK7JaYJHTLgVLKHxiEDSC8unXCKgbEtSKwfqvLv8b3Mmuikp5Tc3V1ME2f9AoRJsF?cluster=devnet"
+    },
+    {
+      "name": "the owner holds no SOL",
+      "pass": true
+    },
+    {
+      "name": "a return date one minute away is refused",
+      "pass": true
+    },
+    {
+      "name": "a stranger cannot return before the date",
+      "pass": true
+    },
+    {
+      "name": "a stranger cannot spend",
+      "pass": true
+    },
+    {
+      "name": "the Base wallet holds no ETH",
+      "pass": true
+    },
+    {
+      "name": "deposit sent from Base with gas paid in USDC",
+      "pass": true,
+      "detail": "https://sepolia.basescan.org/tx/0x79e4865908efd5f010eb8aef4227b5b5ae0ccfec6b032c4a658f853bb33a135c (gas 0.007197 USDC)"
+    },
+    {
+      "name": "USDC from Base landed directly in the vault",
+      "pass": true,
+      "detail": "0.923742 USDC https://explorer.solana.com/tx/5NdrVaMAEDk3kdFnbyxsvRjDVksb6UwFYTpKcUYo22x25dujoGgxPfVmiHhJbNjBfytEiJtakCQdzQ9n21N5mSDK?cluster=devnet"
+    },
+    {
+      "name": "the owner's approval paid an exact amount to a one-time address",
+      "pass": true,
+      "detail": "https://explorer.solana.com/tx/5T3PP7Qks8YkMMD3WiQ3pgw6Vm3yZ4Fv8FVvNnQTa9tzgcDEhGKcLWgiZts5j78LafwS8j8oR6uyt369fjHv1mPL?cluster=devnet"
+    },
+    {
+      "name": "deposit vault: owner sent it home early",
+      "pass": true,
+      "detail": "https://explorer.solana.com/tx/2YKRqbCjiYegouYFt8hLEJWM6GbhfMUfm3y2sWLEDxduGTrKyoasatkVsFMSb8naFzPs1VpYk1UBm576mNyC4fnN?cluster=devnet"
+    },
+    {
+      "name": "deposit vault: money reached home on Base Sepolia",
+      "pass": true,
+      "detail": "0.773741 left, 0.716803 arrived https://sepolia.basescan.org/tx/0x2b94efc694fa0c1bb3226284b66639dea35e128639c4b89b2d67f971d02440ce"
+    },
+    {
+      "name": "base vault: a stranger sent it home after the date",
+      "pass": true,
+      "detail": "https://explorer.solana.com/tx/24o8VgB71Ygo1ewqhi1ReBwRsR8w4c896CQTtA5qHeatZwcrZZpq8mujqM6WKy61S9XxUE7i9LE8T9ikThkMsp7c?cluster=devnet"
+    },
+    {
+      "name": "arbitrum vault: a stranger sent it home after the date",
+      "pass": true,
+      "detail": "https://explorer.solana.com/tx/4qbMLq6TksNfvyCwrdETfZwknKiGkLE3rCifHzzF6uNpNCeiYtDzyFHeAqQohTapNZfVmQroMsdStEtojTV2izCF?cluster=devnet"
+    },
+    {
+      "name": "base vault: money reached home on Base Sepolia",
+      "pass": true,
+      "detail": "2 left, 1.944564 arrived https://sepolia.basescan.org/tx/0x79c383f5b061cad124ae8348f707417e0225aad47a193a0a841a9a713cbf56f0"
+    },
+    {
+      "name": "arbitrum vault: money reached home on Arbitrum Sepolia",
+      "pass": true,
+      "detail": "2 left, 1.915149 arrived https://sepolia.arbiscan.io/tx/0x7f02498c8b3992ae0d2296f886156095479b031bba151555e95599c7d1b51af8"
+    }
+  ],
+  "network": "devnet / Base Sepolia / Arbitrum Sepolia (test money)",
+  "startedAt": "2026-12-31T03:06:56.316Z",
+  "commit": "f9d57cb906a184f677b049de52623d79ddb3dd0f",
+  "program": "3Ttj2zmcur8raLMKfUL2k68H4gJW8naHxgRDSViZP9FF",
+  "home": "0xd3c63f46760E01567AFc442bc92DA8c97765ccE6",
+  "owner": "6mAQAdJ28dGbc1TG3Rthi753AfD9nZk71rG8p6xhP4e3",
+  "vaults": {
+    "deposit": {
+      "vault": "GT2TLFmyufSNUPX83aC3VmAEDkx46Ggs8nZqHG64fJgH",
+      "usdc": "3kJYVdwMUvwBXJZgkmDKFUBbaafvNG1RU7hNdq9Ff2Ju",
+      "chain": 6,
+      "returnAt": 1798688275,
+      "openTx": "https://explorer.solana.com/tx/2mazb4SDXTzkHDUbjazTnW9pLbMsr4SSnHdfoxrWacTvoRgXkJZRRmQC77ZWHQJDLyciqRT3TqbPtr5xM4X1PNhS?cluster=devnet",
+      "returnTx": "https://explorer.solana.com/tx/2YKRqbCjiYegouYFt8hLEJWM6GbhfMUfm3y2sWLEDxduGTrKyoasatkVsFMSb8naFzPs1VpYk1UBm576mNyC4fnN?cluster=devnet",
+      "returnSig": "2YKRqbCjiYegouYFt8hLEJWM6GbhfMUfm3y2sWLEDxduGTrKyoasatkVsFMSb8naFzPs1VpYk1UBm576mNyC4fnN",
+      "returned": 773741,
+      "fee": 56938,
+      "returnedAt": 1798686672459,
+      "units": 46032,
+      "arrivedTx": "https://sepolia.basescan.org/tx/0x2b94efc694fa0c1bb3226284b66639dea35e128639c4b89b2d67f971d02440ce",
+      "arrived": 716803,
+      "secondsHome": 20
+    },
+    "base": {
+      "vault": "DGH4NnruMygNxphZcSfxfreNtbm9sARdqK3NepsHRr1m",
+      "usdc": "Dd8zuEqf9xUdhgjT1aRNMqV7ma9gyZftcL3zSYvbkST9",
+      "chain": 6,
+      "returnAt": 1798688275,
+      "openTx": "https://explorer.solana.com/tx/4W4UDgyry6soXJVhGNEo5YJzr9QQeEZ9Qop38vUMprdAyy9AMaNhDZTFZ7q9qJVKFPY8BpvDPEzu1uNzKMo2AV9P?cluster=devnet",
+      "returnTx": "https://explorer.solana.com/tx/24o8VgB71Ygo1ewqhi1ReBwRsR8w4c896CQTtA5qHeatZwcrZZpq8mujqM6WKy61S9XxUE7i9LE8T9ikThkMsp7c?cluster=devnet",
+      "returnSig": "24o8VgB71Ygo1ewqhi1ReBwRsR8w4c896CQTtA5qHeatZwcrZZpq8mujqM6WKy61S9XxUE7i9LE8T9ikThkMsp7c",
+      "returned": 2000000,
+      "fee": 55436,
+      "returnedAt": 1798688300983,
+      "units": 46007,
+      "arrivedTx": "https://sepolia.basescan.org/tx/0x79c383f5b061cad124ae8348f707417e0225aad47a193a0a841a9a713cbf56f0",
+      "arrived": 1944564,
+      "secondsHome": 22
+    },
+    "arbitrum": {
+      "vault": "EgDzrxiCUgQCrodZtz1RJserhXcNvhqprY5oaG9iTyYn",
+      "usdc": "FUHZsaDYWiSbvGaBFtASh2F8uin5k8Rj8ZRE54KZoAxr",
+      "chain": 3,
+      "returnAt": 1798688275,
+      "openTx": "https://explorer.solana.com/tx/2YhYPYUfEQHmGL3UjnFyywHuK7JaYJHTLgVLKHxiEDSC8unXCKgbEtSKwfqvLv8b3Mmuikp5Tc3V1ME2f9AoRJsF?cluster=devnet",
+      "returnTx": "https://explorer.solana.com/tx/4qbMLq6TksNfvyCwrdETfZwknKiGkLE3rCifHzzF6uNpNCeiYtDzyFHeAqQohTapNZfVmQroMsdStEtojTV2izCF?cluster=devnet",
+      "returnSig": "4qbMLq6TksNfvyCwrdETfZwknKiGkLE3rCifHzzF6uNpNCeiYtDzyFHeAqQohTapNZfVmQroMsdStEtojTV2izCF",
+      "returned": 2000000,
+      "fee": 84851,
+      "returnedAt": 1798688302836,
+      "units": 49007,
+      "arrivedTx": "https://sepolia.arbiscan.io/tx/0x7f02498c8b3992ae0d2296f886156095479b031bba151555e95599c7d1b51af8",
+      "arrived": 1915149,
+      "secondsHome": 23
+    }
+  },
+  "deposit": {
+    "userOperation": "0xe855bab5892c7453f54c31aefa07d3dc3b288f2ab0ab012ffe9ade5fa82421a6",
+    "amount": 1000000,
+    "maxFee": 76258,
+    "sentAt": 1798686427581,
+    "tx": "0x79e4865908efd5f010eb8aef4227b5b5ae0ccfec6b032c4a658f853bb33a135c",
+    "gasPaidInUsdc": 7197,
+    "arrivedTx": "https://explorer.solana.com/tx/5NdrVaMAEDk3kdFnbyxsvRjDVksb6UwFYTpKcUYo22x25dujoGgxPfVmiHhJbNjBfytEiJtakCQdzQ9n21N5mSDK?cluster=devnet",
+    "arrivedAmount": 923742
+  }
+}
