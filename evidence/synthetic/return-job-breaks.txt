@@ -1,0 +1,58 @@
+mode: simulated on one computer, not a live network
+commit: 65b95e8de0b7ce710168669c5598f81ace14329a
+date: 2026-12-31T03:56:49Z
+command: node tests/breaks.mjs
+
+caught     offer Circle the bare quote
+caught     go over the saved cap
+caught     waste a fee Circle will refuse
+caught     return before the date
+caught     let the fee take the whole balance
+caught     ignore what the home chain says
+caught     trust Circle's word that it arrived
+caught     deliver before Circle signs
+caught     wait forever for a refused delivery
+caught     never step in when Circle stalls
+caught     pay to deliver dust
+caught     retry with no limit on the wait
+caught     allow a fourth payment a day
+caught     allow one more a day in total
+caught     let small transfers use more of the total
+caught     treat every transfer as large
+caught     treat every transfer as small
+caught     forget other vaults in the total for returns
+caught     forget other vaults in the total for deliveries
+caught     return in any order
+caught     forget what was already said
+caught     count a day as an hour
+caught     no limit on returns
+caught     no limit on deliveries
+caught     do not count deliveries
+caught     ignore lost replies to returns
+caught     count strangers' returns against a vault
+caught     never forget old payments
+caught     pay before reading today's payments
+caught     let one stuck transfer use up the limit
+caught     let one failed transfer stop the rest of its transaction
+caught     let one limited transfer delay the rest
+caught     call a failed transfer finished
+caught     deliver oldest first
+caught     repeat the limit message every minute
+caught     forget unsigned transfers
+caught     forget vaults the node has not listed
+caught     pay for a stranger's own transfer
+caught     pay for a transfer to another chain
+caught     compare home addresses by letter case
+caught     let one failure stop the round
+caught     put web addresses in the log
+caught     retry at once after a failure
+caught     skip returns made by strangers
+caught     never move the bookmark
+caught     accept forged vault records
+caught     skip a transaction it could not read
+caught     watch failed transactions
+caught     watch transactions Circle had no part in
+caught     read history newest first
+caught     take a Circle outage for an answer
+caught     accept a nonsense price
+52 of 52 deliberate breaks caught; undamaged control passed
