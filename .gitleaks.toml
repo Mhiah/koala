@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Circle's public TokenMessengerV2 contract address on EVM testnets"
+regexTarget = "secret"
+regexes = ['''^0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA$''']
