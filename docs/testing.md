@@ -1,0 +1,49 @@
+# Testing the vault
+
+## Biggest risks, in order
+
+1. Someone takes money from a vault they do not own.
+2. Money goes to the wrong address or chain.
+3. Money cannot get home after the date.
+4. Money leaves before the date without approval.
+
+## What runs
+
+| Kind | Where | What it proves |
+| --- | --- | --- |
+| Unit | `contracts/vault/src/rules.rs` | Each date, fee and term limit, one below, at and one above |
+| Proofs | `cargo kani` in `contracts/vault` | For every possible input: no early return without the owner, never above the cap, always possible once due |
+| Rules | `tests/vault/tests/rules.rs` | Every action and refusal against copies of Circle's real programs, with the exact error and unchanged balances |
+| Random sequences | `tests/vault/tests/sequences.rs` | The promise holds across orders nobody planned, checked against a separate model after every action |
+| Deliberate breaks | `scripts/removed_checks.py` | Removing any check makes a test fail |
+| Compute budget | `rules.rs`, `compute_budgets` | Each action fits well inside Solana's limits |
+| Live | `scripts/live/round-trip.mjs` | The deployed program works on public test networks |
+
+The rules and sequences run twice, against the devnet copy and the mainnet copy of Circle's programs, settings and USDC mint. `SOURCE.txt` in each fixtures folder records when it was copied and its hashes. Only the USDC balances are made up.
+
+## Success, failure and not known yet
+
+| Action | Success | Failure | Not known yet |
+| --- | --- | --- | --- |
+| Spend | The exact amount arrives | Refused, nothing changes | |
+| Return | Circle records the whole balance for the saved address and chain | Refused, nothing changes | Left Solana but not delivered: keep checking, never call it home |
+| Deposit | The vault balance rises | Nothing leaves Base | Sent but not arrived: keep checking |
+
+## Run it
+
+```sh
+scripts/build.sh
+(cd contracts/vault && cargo test && cargo kani)
+(cd tests/vault && cargo test)
+(cd tests/vault && KOALA_CASES=1700 cargo test --test sequences -- --nocapture)
+python3 scripts/removed_checks.py
+```
+
+Results are in `evidence/synthetic` for local runs and `evidence/live` for public test networks. They are never mixed.
+
+## Not tested
+
+- Mainnet. The mainnet copy is Circle's real code, but it runs locally.
+- Whether Vibed credits a payment sent by a program.
+- Circle pausing or blocking an address.
+- The proofs cover the date, fee and term rules, not the account handling. The rules, sequences and deliberate breaks cover that.

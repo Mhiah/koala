@@ -1,0 +1,51 @@
+# Vault design
+
+## The promise
+
+USDC leaves a vault in only two ways:
+
+1. The owner signs for it.
+2. The return date has passed, and all of it goes to the home address saved when the vault was opened.
+
+The program has no admin, no pause and no way to edit a vault. Until the program is locked, whoever holds its upgrade key could replace it, so it must be locked before it holds other people's money.
+
+Only money still in the vault goes home. Money already spent on a card or moved to a wallet does not come back.
+
+## Actions
+
+| Action | Who | What it does |
+| --- | --- | --- |
+| Open | The owner signs. Anyone may pay. | Saves the home address, home chain, return date and fee cap for good |
+| Spend | Only the owner | Sends an exact amount of USDC to any USDC account |
+| Return home | Anyone from the return date on, the owner at any time | Sends the whole balance home through Circle |
+
+Limits: the return date is 30 minutes to 90 days away, the fee cap is at most 0.20 USDC, and home is on Base or Arbitrum.
+
+A vault is one program-derived account, from the owner's address and an id. It stores its terms and owns its USDC account. The terms are written once.
+
+## Decisions
+
+| Choice | Why | Rejected |
+| --- | --- | --- |
+| Rust with pinocchio 0.8 | Under 20 KB, so cheap to deploy. Proven with Circle's live program first. | Anchor: larger. Every check is written by hand here, and each has a test that fails without it. |
+| Circle CCTP V2 with its Forwarding Service | USDC arrives as USDC, and Circle pays gas on the home chain | Liquidity bridges: pool and price risk |
+| The caller pays Circle's message deposit | A vault needs no SOL, so there is no reserve for a stranger to drain. Circle lets the payer reclaim the deposit later. | Vault pays, as in the first design |
+| The caller picks the fee, up to the saved cap | A fixed fee fails when Circle's price rises | The program cannot read Circle's current price |
+| Fund, size and assign the account separately | The usual single step fails if someone sends the address SOL first, which would let anyone block a vault | System program CreateAccount |
+| Separate devnet and mainnet builds | The USDC address is fixed in the program | Passing it in, which adds something to get wrong |
+
+## What is trusted
+
+- **Circle:** it can pause transfers, block an address, change its programs or freeze USDC.
+- **Solana:** the return date is compared with the network's clock.
+- **The owner's wallet:** whoever controls it can spend the vault.
+
+## Known limits
+
+- Someone must trigger the return. The network does not do it alone.
+- A stranger can choose the highest fee the cap allows. They gain nothing.
+- If the fee is below Circle's price, Circle does not deliver. Anyone can then complete the delivery on the home chain.
+- The program cannot refuse USDC sent straight to its account, so any limit per person belongs in the app.
+- The program cannot check that the owner controls the home address. A smart contract wallet may not exist at the same address on another chain.
+- Tokens other than USDC sent to a vault cannot be recovered.
+- The SOL used to open a vault, about 0.0013, is not refunded.

@@ -1,0 +1,13 @@
+network: devnet
+copied: 2026-12-31T02:34:28Z
+slot: 538960679
+sha256:
+5e9df3db863a4e7845ba9ed5ded6bb06fe8e6bdb3e1c4c229e97aad6d182fe99  ./message_transmitter_v2.so
+6942897b8142ddf0b4624bc2171046e8d2f1b32034b976a6e4bd77923a4d6421  ./token_messenger_minter_v2.so
+40b536bdcccc2d633d6710c3110391b6baf6d1d5578cfa57ff631c8e81d34ce8  ./local_token.json
+d75ac2b87df40b159723e8b334363e008eb0b9c729a0dd5fe333aee0411aec2f  ./message_transmitter.json
+db02fd206e802a3bd1737771b5df09449b8f5779425ae6cca86f9763dbb72fd5  ./remote_arbitrum.json
+866b2db51af50b04fa018780d581328d66c940b479697edbfb6d4a508717e573  ./remote_base.json
+712e109ca8744a368a324ef9e10dfbf30d5020231d72d3c1516ced54bfc01a42  ./token_messenger.json
+3c27ef10b0a36b4a90e5492bef75589ae0dc146d948949337531de7311a55ce2  ./token_minter.json
+e9687649d8ab2fc80851fea21ff152e862af26cffda37fa306f3bf52bb1a30ea  ./usdc_mint.json
