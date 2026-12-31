@@ -1,0 +1,14 @@
+mode: local run against copies of Circle's programs, not a live network
+commit: bf0841035adafa91b3ebacf78f286304c04686b7
+date: 2026-12-31T03:05:01Z
+command: cargo kani
+
+Checking harness rules::proofs::accepted_terms_are_within_limits...
+VERIFICATION:- SUCCESSFUL
+Checking harness rules::proofs::once_due_anyone_can_return...
+VERIFICATION:- SUCCESSFUL
+Checking harness rules::proofs::a_return_never_costs_more_than_the_cap_and_always_delivers_something...
+VERIFICATION:- SUCCESSFUL
+Checking harness rules::proofs::nobody_but_the_owner_returns_early...
+VERIFICATION:- SUCCESSFUL
+Complete - 4 successfully verified harnesses, 0 failures, 4 total.

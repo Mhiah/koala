@@ -1,0 +1,58 @@
+mode: local run against copies of Circle's programs, not a live network
+commit: bf0841035adafa91b3ebacf78f286304c04686b7
+date: 2026-12-31T03:05:01Z
+command: cargo test --test rules -- --nocapture
+
+compute units on Devnet: open 6027, spend 1718, return 45874
+compute units on Mainnet: open 7527, spend 1718, return 47374
+test a_blank_record_moves_nothing::devnet ... ok
+test a_blank_record_moves_nothing::mainnet ... ok
+test a_side_account_does_not_affect_the_vault::devnet ... ok
+test a_side_account_does_not_affect_the_vault::mainnet ... ok
+test a_vault_can_never_be_reopened::devnet ... ok
+test a_vault_can_never_be_reopened::mainnet ... ok
+test anyone_can_return_from_the_date_on::devnet ... ok
+test anyone_can_return_from_the_date_on::mainnet ... ok
+test circles_message_limit::devnet ... ok
+test circles_message_limit::mainnet ... ok
+test compute_budgets::devnet ... ok
+test compute_budgets::mainnet ... ok
+test forged_records_are_refused::devnet ... ok
+test forged_records_are_refused::mainnet ... ok
+test late_deposits_go_home_too::devnet ... ok
+test late_deposits_go_home_too::mainnet ... ok
+test lookalike_programs_are_never_called::devnet ... ok
+test lookalike_programs_are_never_called::mainnet ... ok
+test malformed_instructions_are_refused::devnet ... ok
+test malformed_instructions_are_refused::mainnet ... ok
+test nobody_else_can_return_early::devnet ... ok
+test nobody_else_can_return_early::mainnet ... ok
+test one_vault_never_touches_another::devnet ... ok
+test one_vault_never_touches_another::mainnet ... ok
+test open_limits::devnet ... ok
+test open_limits::mainnet ... ok
+test open_needs_the_owners_signature::devnet ... ok
+test open_needs_the_owners_signature::mainnet ... ok
+test open_refuses_any_other_address::devnet ... ok
+test open_refuses_any_other_address::mainnet ... ok
+test open_saves_exactly_the_signed_terms::devnet ... ok
+test open_saves_exactly_the_signed_terms::mainnet ... ok
+test owner_can_return_early_without_holding_sol::devnet ... ok
+test owner_can_return_early_without_holding_sol::mainnet ... ok
+test owner_can_still_spend_after_the_date::devnet ... ok
+test owner_can_still_spend_after_the_date::mainnet ... ok
+test owner_spends_an_exact_amount::devnet ... ok
+test owner_spends_an_exact_amount::mainnet ... ok
+test paying_is_not_approval::devnet ... ok
+test paying_is_not_approval::mainnet ... ok
+test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+test return_fee_and_balance_refusals::devnet ... ok
+test return_fee_and_balance_refusals::mainnet ... ok
+test sending_sol_first_cannot_block_a_vault::devnet ... ok
+test sending_sol_first_cannot_block_a_vault::mainnet ... ok
+test spend_refusals::devnet ... ok
+test spend_refusals::mainnet ... ok
+test swapped_return_accounts_are_refused::devnet ... ok
+test swapped_return_accounts_are_refused::mainnet ... ok
+test the_vault_cannot_stand_in_for_the_caller::devnet ... ok
+test the_vault_cannot_stand_in_for_the_caller::mainnet ... ok

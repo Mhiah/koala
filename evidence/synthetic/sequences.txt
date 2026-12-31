@@ -1,0 +1,17 @@
+mode: local run against copies of Circle's programs, not a live network
+commit: bf0841035adafa91b3ebacf78f286304c04686b7
+date: 2026-12-31T03:06:11Z
+command: KOALA_CASES=1700 cargo test --test sequences -- --nocapture
+
+  final return by a stranger accepted:  23673
+  reopen refused:  6354
+  return after date accepted:  3443
+  return after date refused:  3492
+  return before date accepted:  5988
+  return before date refused:  18419
+  return from another vault refused:  4156
+  sequences:  10200
+  spend accepted:  18507
+  spend from another vault refused:  4151
+  spend refused:  13174
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 68.28s
