@@ -50,7 +50,10 @@ function world({ vaults, chance = () => false, limits }) {
     returnsSince: async (cursor) => {
       flaky("history");
       const from = cursor ? w.history.findIndex((h) => h.signature === cursor) + 1 : 0;
-      return { returns: w.history.slice(from).filter((h) => !h.opening), cursor: w.history.at(-1)?.signature ?? cursor };
+      const unread = w.history.slice(from);
+      // A busy node may stop answering after a few.
+      const some = unread.length > 1 && chance("partial") ? unread.slice(0, 1) : unread;
+      return { returns: some.filter((h) => !h.opening), cursor: some.at(-1)?.signature ?? cursor, complete: some.length === unread.length };
     },
   };
   w.circle = {
@@ -291,6 +294,16 @@ test("bundling a bad return with someone else's does not hold theirs up", async 
     assert.equal(w.arrived(1), 5_000_000n, bad);
     assert.equal(Object.keys(w.state.pending).length, 1, `${bad}: the bad one is still being watched`);
   }
+});
+
+test("a long history read one piece at a time is caught up with, then the job pays", async () => {
+  let slow = true;
+  const w = world({ vaults: [{ balance: 5_000_000n }, { balance: 0n }], chance: (name) => slow && name === "partial" });
+  for (let i = 0; i < 4; i++) { w.vaults[1].balance = 1_000_000n; w.burn(w.vaults[1], 88_000n); }
+  await rounds(w, 4);
+  assert.equal(w.jobPaid.length, 0, "not before it knows what was paid today");
+  await rounds(w, 3);
+  assert.equal(w.arrived(0), 5_000_000n - 88_000n);
 });
 
 test("three stuck deliveries can still be retried", async () => {

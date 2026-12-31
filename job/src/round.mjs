@@ -11,7 +11,8 @@ const GIVE_UP_SECONDS = 7 * 24 * 3600;
 export const newState = () => ({ cursor: null, pending: {}, paid: {} });
 
 /**
- * solana: me, now(), vaults(), returnHome(vault, fee), returnsSince(cursor)
+ * solana: me, now(), vaults(), returnHome(vault, fee), returnsSince(cursor),
+ *         which may stop early with complete: false
  * circle: quote(chain), messages(signature), null when Circle has not seen it
  * home:   received(chain, nonce), deliver(chain, message, attestation, nonce)
  */
@@ -36,13 +37,15 @@ export async function runRound({ solana, circle, home, state, save, log, limits 
       for (const v of vaults) if (accounts.includes(v.address)) paymentsFor(state, v.address).returns[signature] ??= time;
     }
     state.cursor = found.cursor;
+    if (found.complete) state.caughtUp = true;
+    else log("wait", { step: "history", why: "still reading" });
     await save(state);
   });
 
   const largestFirst = [...vaults].sort((a, b) => (a.balance < b.balance ? 1 : a.balance > b.balance ? -1 : 0));
   for (const vault of largestFirst) {
-    // Without any history, today's payments are unknown.
-    if (!state.cursor) break;
+    // Until history has been read once, today's payments are unknown.
+    if (!state.caughtUp) break;
     // Skip the fee lookup for vaults that cannot be returned yet.
     if (vault.balance === 0n || now < vault.returnAt) continue;
     await attempt(log, "return", { vault: vault.address }, async () => {

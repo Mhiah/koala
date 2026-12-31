@@ -18,6 +18,7 @@ This is our own review, with a second pass by a separate AI reviewer that had no
 | Low | Someone moving 5 USDC or more through many vaults could use up the job's daily total, delaying other automatic returns by up to a day. | Accepted. Nothing is lost, and the owner or anyone else can still return a vault. An alert should fire when the limit is reached. |
 | Medium | While Circle was still confirming a transfer, the return job took its short reply to mean there was nothing to deliver, and would have forgotten a stranger's return. | Fixed before first use. Test: `a transfer Circle has not signed yet is not forgotten` |
 | Medium | Returns bundled in one transaction were handled as a group, so a stranger could hold up someone else's delivery by bundling one that fails. | Fixed before first use. Test: `bundling a bad return with someone else's does not hold theirs up` |
+| Medium | Solana's public server refused some requests in the first live run. The job threw away what it had read each time, so it never caught up and returned nothing. | Fixed. It keeps what it has read and reads more slowly. Test: `history keeps successful returns only, oldest first, and moves the bookmark` |
 | Low | `npm audit` flags `stream-json`, which arrives with Solana's library. | Accepted. The job never loads it. Other flagged libraries were updated or removed from the running job. |
 
 ## Must be done before real money
