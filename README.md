@@ -2,6 +2,8 @@
 
 A time-boxed Solana card for people whose USDC is on another chain. Money you don't spend goes home on the date you chose.
 
+**Try it:** [koala-vault.up.railway.app](https://koala-vault.up.railway.app). It runs on test networks, and [the demo](https://koala-vault.up.railway.app/?demo#/open) needs no wallet.
+
 **Status:** the vault program and the return job are built and tested on public test networks. The vault program is also [deployed on Solana mainnet](deployments/mainnet.json), but it has not been used there, is not locked and is not audited. Do not send it real money.
 
 ![A Koala vault holding 19.01 USDC, going home on 14 January](docs/images/vault.png)

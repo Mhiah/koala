@@ -1,5 +1,7 @@
 # Hosting
 
+The live copy is at [koala-vault.up.railway.app](https://koala-vault.up.railway.app), on Railway.
+
 One program, `job/host.mjs`, runs the website and the return job. The `Dockerfile` packages it. If either part stops, the whole program stops and the host starts it again. It runs on the public test networks only.
 
 ## Settings
@@ -13,7 +15,7 @@ One program, `job/host.mjs`, runs the website and the return job. The `Dockerfil
 
 Use wallets made only for hosting, and hide all three keys in the host's settings. None of them can take money out of a vault.
 
-A disk is required and the program refuses to start without one. It remembers which cards were paid for. The host must put the visitor's address in `X-Real-IP`, as Railway does, or the request limit counts everyone as one visitor.
+A disk is required and the program refuses to start without one. It remembers which cards were paid for. The host must put the visitor's address in `X-Real-IP` and replace any the visitor sent, or the request limit does not work. Railway does: 300 requests to the live copy, each claiming a different address, were counted as one visitor.
 
 ## Knowing when something is wrong
 
