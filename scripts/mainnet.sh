@@ -12,8 +12,6 @@ cd "$(dirname "$0")/.."
 
 # The mainnet build that the tests ran against. GitHub's checks build the same bytes.
 TESTED=bb3c47edb82181a7c19e61ca0d27a918f3629da7ee6bdb80b4879e3946c41aff
-# Storage for the program, plus 22 transactions, plus the least a wallet may hold.
-NEEDED=52400000
 SO=contracts/vault/target/mainnet/koala_vault.so
 PROGRAM_KEY=$HOME/.config/koala-dev/program.json
 if [ "${KOALA_REHEARSE:-}" = 1 ]; then
@@ -24,6 +22,7 @@ fi
 WALLET=$KEYS/deployer.json BUFFER=$KEYS/upload.json
 stop() { echo "STOP: $1" >&2; exit 1; }
 ok() { echo "ok    $1"; }
+rent() { solana rent -u "$RPC" --lamports "$1" --output json | python3 -c 'import json,sys; print(json.load(sys.stdin)["rentExemptMinimumLamports"])'; }
 
 wallet() {
   mkdir -p "$KEYS"; chmod 700 "$KEYS"
@@ -36,7 +35,7 @@ wallet() {
 }
 
 check() {
-  local genesis program balance
+  local genesis program balance size needed
   genesis=$(solana genesis-hash -u "$RPC")
   if [ $NET = mainnet ]; then
     [ "$genesis" = 5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d ] || stop "this is not Solana mainnet"
@@ -51,29 +50,34 @@ check() {
   ok "program address $program is free"
   [ -f "$WALLET" ] || stop "there is no deploy wallet yet. Run: mainnet.sh wallet"
   balance=$(solana balance -u "$RPC" --lamports "$(solana-keygen pubkey "$WALLET")" | cut -d' ' -f1)
+  # Storage for the program at today's price, the least a wallet may hold, and
+  # room for about 100 transactions. A deploy takes about 22.
+  size=$(wc -c < "$SO")
+  needed=$(($(rent $((size + 45))) + $(rent 36) + $(rent 0) + 500000))
   # A stopped upload has already paid for part of this.
   if [ -f "$BUFFER" ] && solana account -u "$RPC" "$(solana-keygen pubkey "$BUFFER")" >/dev/null 2>&1; then
     ok "carrying on from an upload that stopped partway"
   else
-    [ "$balance" -ge $NEEDED ] || stop "the deploy wallet holds $balance lamports and needs at least $NEEDED (0.0524 SOL)"
+    [ "$balance" -ge $needed ] || stop "the deploy wallet holds $balance lamports and needs at least $needed. One SOL is 1000000000 lamports"
   fi
   ok "deploy wallet $(solana-keygen pubkey "$WALLET") holds enough"
 }
 
 deploy() {
-  local program answer sig before after
+  local program answer out sig before after
   check
   program=$(solana-keygen pubkey "$PROGRAM_KEY")
-  echo; echo "This deploys the vault to $NET and spends about 0.052 SOL."
+  needed_sol=$(python3 -c 'import sys; print(f"{(int(sys.argv[1]) + int(sys.argv[2]) + 120000) / 1e9:.4f}")' "$(rent $(($(wc -c < "$SO") + 45)))" "$(rent 36)")
+  echo; echo "This deploys the vault to $NET and spends about $needed_sol SOL."
   read -r -p "Type deploy to go ahead: " answer
   [ "$answer" = deploy ] || stop "nothing was spent"
   # A saved upload account means a stopped deploy can be run again without paying twice.
   [ -f "$BUFFER" ] || solana-keygen new --no-bip39-passphrase --silent -o "$BUFFER" >/dev/null
   before=$(solana balance -u "$RPC" --lamports "$(solana-keygen pubkey "$WALLET")" | cut -d' ' -f1)
-  sig=$(solana program deploy -u "$RPC" --use-rpc -k "$WALLET" --upgrade-authority "$WALLET" --program-id "$PROGRAM_KEY" \
-    --buffer "$BUFFER" --with-compute-unit-price 20000 --max-sign-attempts 30 --output json "$SO" \
-    | python3 -c 'import json,sys; print(json.load(sys.stdin)["signature"])') \
+  out=$(solana program deploy -u "$RPC" --use-rpc -k "$WALLET" --upgrade-authority "$WALLET" --program-id "$PROGRAM_KEY" \
+    --buffer "$BUFFER" --max-sign-attempts 30 --output json "$SO") \
     || stop "the deploy did not finish. Run it again to carry on; do not delete $KEYS"
+  sig=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["signature"])' "$out")
   after=$(solana balance -u "$RPC" --lamports "$(solana-keygen pubkey "$WALLET")" | cut -d' ' -f1)
   local copy; copy=$(mktemp)
   for _ in 1 2 3 4 5 6; do solana program dump -u "$RPC" "$program" "$copy" >/dev/null 2>&1 && break; sleep 5; done
