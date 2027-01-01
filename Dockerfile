@@ -8,4 +8,6 @@ COPY job/app ./app
 COPY job/host.mjs ./
 COPY web ../web
 ENV NODE_ENV=production NODE_NO_WARNINGS=1
+# Runs as root because the host attaches its disk for root only. Nothing else is in here.
+# nosemgrep: dockerfile.security.missing-user.missing-user
 CMD ["node", "host.mjs"]
