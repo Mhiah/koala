@@ -63,7 +63,7 @@ scripts/check-deployed.sh
 (cd job && npm ci && npm run coverage && node tests/breaks.mjs && npm run load)
 ```
 
-A fresh copy of the repo was built and tested this way on 1 January 2027, except for the proofs, the long sequences and the deliberate breaks, which GitHub runs from its own fresh copy. The new build was the same as the programs on chain.
+A fresh copy of the repo was built and tested this way on 1 January 2027, except for the proofs, the long sequences and the deliberate breaks. GitHub runs the proofs and the 137 breaks in the job and app from its own fresh copy on every push. It runs the long sequences and the 41 breaks in the vault weekly and on request. The new build was the same as the programs on chain.
 
 ## The full checklist
 

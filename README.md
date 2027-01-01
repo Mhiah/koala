@@ -2,7 +2,7 @@
 
 **Try Solana with USDC from another chain. What you don't spend goes home on the date you chose.**
 
-On [the live site](https://koala-vault.up.railway.app), a vault was left alone until its return date. Koala sent the unspent test USDC back to its wallet on Base by itself, 57 seconds after it was due. [See every transaction](evidence/live/hosted-trip.json).
+On [the live site](https://koala-vault.up.railway.app), a vault was left alone until its return date. Koala sent the unspent test USDC home by itself. It left Solana 57 seconds after it was due and reached its wallet on Base 18 seconds later. [See every transaction](evidence/live/hosted-trip.json).
 
 [**Open Koala**](https://koala-vault.up.railway.app) · [**Try the demo**](https://koala-vault.up.railway.app/?demo#/open), which needs no wallet · [How it works](docs/architecture.md) · [Tests](docs/testing.md) · [Security](docs/security.md) · [Judging points](docs/judging-criteria.md)
 
@@ -67,10 +67,10 @@ The job has no special power. After the return date anyone can do the same, so i
 | --- | --- |
 | On the live site, 5.80 USDC left Base and 5.00 went on a card. The return job sent the rest home by itself. | [hosted-trip.json](evidence/live/hosted-trip.json) |
 | In an earlier trip, 17.00 USDC left Base, 15.34 paid for a card with 5.00 on it and 1.52 came home | [app-trip.json](evidence/live/app-trip.json) |
-| The job rescued two returns that Circle would not deliver, one of them started by a stranger with no fee | [return-job.json](evidence/live/return-job.json) |
+| The job rescued two returns that Circle would not deliver, one of them started with no fee by a second test wallet of ours, acting as a stranger | [return-job.json](evidence/live/return-job.json) |
 | The card code loaded, spent, froze and topped up a card in Vibed's sandbox | [vibed-sandbox.json](evidence/live/vibed-sandbox.json) |
 
-In these records, test wallets approved each step automatically. We also made the trip by hand on the live site with Rabby and Phantom. That record is not published, because it would link a person's wallets to their name.
+In these records, test wallets approved each step automatically. Vibed's sandbox moves no USDC, so card payments went to Koala's own test account. We also made the trip by hand on the live site with Rabby and Phantom. That record is not published, because it would link a person's wallets to their name.
 
 **In local tests**
 
