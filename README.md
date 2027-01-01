@@ -144,3 +144,7 @@ Both keys are paths to files kept outside the repo. The fee wallet needs test SO
 | [`evidence`](evidence) | Results, with local and live runs kept apart |
 | [`deployments`](deployments) | Deployed addresses |
 | [`docs`](docs) | Design, testing, security and hosting |
+
+## Licence
+
+[MIT](LICENSE)
