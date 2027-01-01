@@ -1,6 +1,6 @@
-mode: run on one computer, not a live network
-commit: 2ad0e115449b08d9fbafedc45bf6ffcbcc8435a2
-date: 2027-01-01T18:08:28Z
+mode: run on GitHub's computer, not a live network. The vault's rules were measured on ours.
+commit: 09fdbc86f7c03e2c776bcb002a3605f10d2c4d25
+date: 2027-01-01
 commands: npm run coverage, node tests/journey/check.mjs and cargo llvm-cov
 
 Return job, server and the pages' helpers (npm run coverage)
@@ -11,7 +11,7 @@ app            |        |          |         |
  gift.mjs      | 100.00 |    95.59 |   82.14 |
  health.mjs    | 100.00 |   100.00 |  100.00 |
  history.mjs   | 100.00 |    78.26 |   87.50 |
- http.mjs      | 100.00 |    92.54 |   52.94 |
+ http.mjs      | 100.00 |    96.05 |   55.88 |
  sandbox.mjs   | 100.00 |    90.91 |   93.33 |
  service.mjs   | 100.00 |    91.67 |   97.96 |
  signin.mjs    | 100.00 |   100.00 |  100.00 |
@@ -31,11 +31,11 @@ src            |        |          |         |
   money.js     | 100.00 |    98.08 |   74.07 |
   wallets.js   | 100.00 |    87.14 |   88.57 |
 ---------------------------------------------------------------
-all files      |  99.82 |    92.82 |   83.90 |
+all files      |  99.82 |    93.07 |   84.18 |
 ---------------------------------------------------------------
 
 The pages in a browser (node tests/journey/check.mjs)
-lines run  app.js       99.4%  not: 352 353
+lines run  app.js       99.4%  not: 355 356
 lines run  demo.js      87.3%  not: 51 52 53 54 55 56 57 58 59 60
 lines run  live.js      98.3%  not: 14 15
 lines run  money.js     100.0%  not: none

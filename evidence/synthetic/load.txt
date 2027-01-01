@@ -1,0 +1,14 @@
+mode: simulated on one computer with pretend services, not the live site
+commit: 09fdbc86f7c03e2c776bcb002a3605f10d2c4d25
+date: 2027-01-01T18:43:31Z
+command: npm run load
+
+ok   50 people at once 900 requests, 0 failed, 95% within 236 ms (limit 300), 1091 a second
+ok   500 people at once 9000 requests, 0 failed, 95% within 774 ms (limit 1000), 5133 a second
+ok   a flood from one visitor is cut off 240 of 5000 answered, the rest refused
+ok   the others are served during it 0 failed, 95% within 505 ms (limit 1000)
+ok   1000 stuck connections do not block others 0 failed, 95% within 163 ms
+ok   oversized requests are refused 0 accepted of 200
+ok   it is as quick afterwards 95% within 76 ms
+ok   memory stays small 154 MB (limit 200)
+all passed

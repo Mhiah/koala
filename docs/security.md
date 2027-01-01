@@ -23,6 +23,10 @@ This is our own review, with a second pass by a separate AI reviewer that had no
 | Medium | Solana's public server refused some requests in the first live run. The job threw away what it had read each time, so it never caught up and returned nothing. | Fixed. It keeps what it has read and reads more slowly. Test: `history keeps successful returns only, oldest first, and moves the bookmark` |
 | Low | The app accepted "constructor" as the name of a home chain. | Fixed before first use. Test: `bad terms are refused and the fee wallet signs nothing` |
 | Low | The app's server could stop between taking a card payment and loading the card. | Handled. It keeps the order and tries again with the same retry key. Test: `if Vibed is down or the server restarts, a paid card still loads, once` |
+| Low | After an oversized or refused request, the server left the rest of it on the connection, so the next request there waited about 5 seconds. Behind a host that shares connections, that could be another visitor. | Fixed. Test: `a connection with an unread request on it is closed` |
+| Low | A request with a hidden origin was refused with the wrong reason, and an address that cannot be read counted as a fault of the server. | Fixed. Test: `requests that make no sense are refused, and none is a fault of the server` |
+| Low | The live site did not tell browsers to always come back with encryption. The host already redirects them. | Fixed. Same test. |
+| Low | The hosted program runs as the container's main user. | Accepted. The host attaches the disk for that user only. Nothing else runs in the container. |
 | Low | `npm audit` flags `stream-json`, which arrives with Solana's library. | Accepted. The job never loads it. Other flagged libraries were updated or removed from the running job. |
 
 ## Must be done before real money
