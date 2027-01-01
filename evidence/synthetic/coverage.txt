@@ -1,5 +1,5 @@
 mode: run on GitHub's computer, not a live network. The vault's rules were measured on ours.
-commit: 09fdbc86f7c03e2c776bcb002a3605f10d2c4d25
+commit: e4d92a93c5ff91f5d19a9706acf8174da31706d8
 date: 2027-01-01
 commands: npm run coverage, node tests/journey/check.mjs and cargo llvm-cov
 
@@ -11,10 +11,12 @@ app            |        |          |         |
  gift.mjs      | 100.00 |    95.59 |   82.14 |
  health.mjs    | 100.00 |   100.00 |  100.00 |
  history.mjs   | 100.00 |    78.26 |   87.50 |
- http.mjs      | 100.00 |    96.05 |   55.88 |
- sandbox.mjs   | 100.00 |    90.91 |   93.33 |
- service.mjs   | 100.00 |    91.67 |   97.96 |
+ http.mjs      | 100.00 |    96.67 |   59.46 |
+ sandbox.mjs   | 100.00 |    92.31 |   95.00 |
+ service.mjs   | 100.00 |    91.94 |   98.08 |
  signin.mjs    | 100.00 |   100.00 |  100.00 |
+ trial.mjs     | 100.00 |   100.00 |   93.33 |
+ updates.mjs   | 100.00 |    92.86 |   80.00 |
 src            |        |          |         |
  circle.mjs    | 100.00 |   100.00 |  100.00 |
  decide.mjs    | 100.00 |   100.00 |  100.00 |
@@ -26,17 +28,17 @@ src            |        |          |         |
  vibed.mjs     |  98.04 |    93.02 |   72.73 | 40
 ..             |        |          |         |
  web           |        |          |         |
-  demo.js      | 100.00 |    95.24 |   66.67 |
+  demo.js      | 100.00 |    96.25 |   77.42 |
   live.js      | 100.00 |    87.50 |   72.50 |
   money.js     | 100.00 |    98.08 |   74.07 |
   wallets.js   | 100.00 |    87.14 |   88.57 |
 ---------------------------------------------------------------
-all files      |  99.82 |    93.07 |   84.18 |
+all files      |  99.84 |    93.63 |   85.46 |
 ---------------------------------------------------------------
 
 The pages in a browser (node tests/journey/check.mjs)
-lines run  app.js       99.4%  not: 355 356
-lines run  demo.js      87.3%  not: 51 52 53 54 55 56 57 58 59 60
+lines run  app.js       99.4%  not: 356 357
+lines run  demo.js      85.0%  not: 72 73 74 75 76 77 78 79 80 81 99 111 112 113 114 115
 lines run  live.js      98.3%  not: 14 15
 lines run  money.js     100.0%  not: none
 lines run  wallets.js   92.6%  not: 46 47 48 58 59 60 92

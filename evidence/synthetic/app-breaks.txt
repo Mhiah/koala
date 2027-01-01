@@ -1,62 +1,62 @@
 mode: simulated on GitHub's computer, not a live network
-commit: 09fdbc86f7c03e2c776bcb002a3605f10d2c4d25
+commit: e4d92a93c5ff91f5d19a9706acf8174da31706d8
 date: 2027-01-01
 command: node tests/breaks.mjs
-run: https://github.com/Mhiah/koala/actions/runs/53182483777
+run: https://github.com/Mhiah/koala/actions/runs/53191564278
 
-caught     waste a fee Circle will refuse
-caught     return before the date
-caught     offer Circle the bare quote
 caught     go over the saved cap
+caught     waste a fee Circle will refuse
+caught     offer Circle the bare quote
+caught     return before the date
 caught     ignore what the home chain says
-caught     trust Circle's word that it arrived
 caught     let the fee take the whole balance
+caught     trust Circle's word that it arrived
 caught     deliver before Circle signs
 caught     never step in when Circle stalls
 caught     wait forever for a refused delivery
 caught     pay to deliver dust
 caught     retry with no limit on the wait
 caught     allow a fourth payment a day
+caught     treat every transfer as large
 caught     allow one more a day in total
 caught     let small transfers use more of the total
 caught     forget other vaults in the total for returns
-caught     treat every transfer as large
 caught     treat every transfer as small
-caught     forget other vaults in the total for deliveries
-caught     forget what was already said
 caught     return in any order
+caught     forget other vaults in the total for deliveries
 caught     count a day as an hour
+caught     forget what was already said
 caught     no limit on deliveries
 caught     do not count deliveries
 caught     ignore lost replies to returns
-caught     never forget old payments
 caught     count strangers' returns against a vault
+caught     never forget old payments
 caught     pay before reading today's payments
 caught     let one stuck transfer use up the limit
+caught     let one limited transfer delay the rest
 caught     let one failed transfer stop the rest of its transaction
 caught     call a failed transfer finished
-caught     let one limited transfer delay the rest
-caught     deliver oldest first
-caught     repeat the limit message every minute
 caught     forget unsigned transfers
-caught     forget vaults the node has not listed
+caught     repeat the limit message every minute
+caught     deliver oldest first
 caught     pay for a stranger's own transfer
+caught     forget vaults the node has not listed
 caught     pay for a transfer to another chain
 caught     compare home addresses by letter case
-caught     put web addresses in the log
-caught     retry at once after a failure
 caught     let one failure stop the round
+caught     put web addresses in the log
 caught     skip returns made by strangers
+caught     retry at once after a failure
 caught     accept forged vault records
 caught     skip a transaction it could not read
 caught     watch failed transactions
 caught     watch transactions Circle had no part in
+caught     throw away a partial read
 caught     read history newest first
 caught     call a partial read complete
-caught     throw away a partial read
 caught     never move the bookmark
-caught     accept a nonsense price
 caught     take a Circle outage for an answer
+caught     accept a nonsense price
 caught     send a transaction that was changed
 caught     send a card payment that was replaced
 caught     let a declined card payment block the next
@@ -68,19 +68,18 @@ caught     call an unfinished payment done
 caught     list a load as a purchase
 caught     show a purchase as money in
 caught     no daily limits
+caught     open a vault for an empty wallet
 caught     accept an old sign-in
 caught     accept any home chain
-caught     open a vault for an empty wallet
+caught     accept a signature made by another wallet
 caught     accept a forged session
 caught     believe any visitor's own address
-caught     accept a signature made by another wallet
 caught     count every visitor as one behind a host
-caught     call an unwell site well
 caught     call an unknown answer fine
+caught     call an unwell site well
 caught     miss a stopped return job
-caught     quote a bad key in the log
 caught     make the payment account every time
-caught     no limit on returns
+caught     quote a bad key in the log
 caught     say it is home before the home chain does
 caught     accept a live Vibed key
 caught     show a card that belongs to someone else
@@ -102,6 +101,7 @@ caught     give test ETH twice to one wallet
 caught     treat another spelling as another wallet
 caught     check the limits only before waiting
 caught     no limit for one connection
+caught     no limit on returns
 caught     no daily limit on gifts
 caught     give to a wallet that has ETH
 caught     give to a wallet with no USDC
@@ -114,31 +114,53 @@ caught     count every address of an IPv6 home
 caught     leave the gift key readable
 caught     call the site unwell when gifts run low
 caught     let a visitor name another connection
+caught     let a demo visitor name another connection
 caught     say test ETH came when it did not
 caught     send from the wrong network
 caught     ask again after someone declined
 caught     take silence for an approval
 caught     sign in for another site
 caught     keep a new account signed in
-caught     stay signed in after the server says no
 caught     call a slow payment done
+caught     stay signed in after the server says no
 caught     hide a card that was paid for and not loaded
-caught     lose a vault that was opened but not filled
 caught     accept any deposit price
+caught     lose a vault that was opened but not filled
 caught     show a made-up vault
-caught     call a lost answer a refusal
 caught     crash on a broken sign-in
-caught     call an unseen gift failed
+caught     call a lost answer a refusal
 caught     accept a nonsense deposit price
+caught     call an unseen gift failed
 caught     price the wrong direction
 caught     give a vault its neighbour's balance
 caught     read only the first hundred vaults
-caught     give up on a transfer in a day
 caught     watch a transaction Circle never saw for ever
+caught     give up on a transfer in a day
 caught     blame a service for a hidden origin
 caught     fail on an address that cannot be read
 caught     leave an unread request on the connection
 caught     let a browser come back without encryption
-caught     call it home while it is on the way
+caught     accept any signature
+caught     use an update twice
+caught     believe an update about a real card
+caught     forget an update whose work failed
+caught     finish every open order on one message
+caught     tell Vibed the visitor's secret
+caught     let requests to Vibed overlap
+caught     let one lost request stop all the others
+caught     let the demo hold up people with a vault
+caught     load twice when asked twice
+caught     ask Vibed about the demo card all the time
+caught     let one connection take every demo card
+caught     let everyone together take too many
 caught     answer requests from other sites
-137 of 137 deliberate breaks caught; undamaged control passed
+caught     count a retry as a new card
+caught     let one connection press for ever
+caught     show a demo card that was not loaded
+caught     go on with a live payment in the demo
+caught     pass off a made-up card as Vibed's
+caught     take the money though the load failed
+caught     load a demo card twice
+caught     hide that the card was refused
+caught     call it home while it is on the way
+159 of 159 deliberate breaks caught; undamaged control passed

@@ -79,7 +79,7 @@ In these records, test wallets approved each step automatically. Vibed's sandbox
 | Mathematical proofs of the date, fee and term rules, for every possible input | [4 of 4 hold](evidence/synthetic/proofs.txt) |
 | Random sequences of actions against copies of Circle's real programs | [10,200 run, no promise broken](evidence/synthetic/sequences.txt) |
 | Safety checks removed from the vault on purpose, to see if a test fails | [41 of 41 caught](evidence/synthetic/deliberate-breaks.txt) |
-| The same for the job and the app | [137 of 137 caught](evidence/synthetic/app-breaks.txt), tried on every push |
+| The same for the job and the app | [159 of 159 caught](evidence/synthetic/app-breaks.txt), tried on every push |
 | The whole app and the demo, walked through in a browser | [On every push](job/tests/journey/check.mjs), with pretend wallets |
 | The demo in Chrome, Firefox and Safari's engine, on four screen sizes, with accessibility rules | [All pass](evidence/synthetic/browsers.txt), tried on every push |
 | 500 people at once, floods and stuck connections, with pretend services | [Within limits set beforehand](evidence/synthetic/load.txt) |

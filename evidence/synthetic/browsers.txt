@@ -1,190 +1,235 @@
 mode: simulated on GitHub's computer, not a live network
-commit: 09fdbc86f7c03e2c776bcb002a3605f10d2c4d25
+commit: e4d92a93c5ff91f5d19a9706acf8174da31706d8
 date: 2027-01-01
 command: node tests/journey/demo.mjs
-run: https://github.com/Mhiah/koala/actions/runs/53182483777
+run: https://github.com/Mhiah/koala/actions/runs/53191564278
 
-ok   chromium phone, start: nothing runs off the side
-ok   chromium phone, start: accessible
-ok   chromium phone, open: nothing runs off the side
-ok   chromium phone, open: accessible
-ok   chromium phone, vault: nothing runs off the side
-ok   chromium phone, vault: accessible
-ok   chromium phone, load a card: nothing runs off the side
-ok   chromium phone, load a card: accessible
-ok   chromium phone, card: nothing runs off the side
-ok   chromium phone, card: accessible
-ok   chromium phone, card details: nothing runs off the side
-ok   chromium phone, card details: accessible
-ok   chromium phone, home: nothing runs off the side
-ok   chromium phone, home: accessible
-ok   chromium phone: no errors in the console
-ok   chromium tablet, start: nothing runs off the side
-ok   chromium tablet, start: accessible
-ok   chromium tablet, open: nothing runs off the side
-ok   chromium tablet, open: accessible
-ok   chromium tablet, vault: nothing runs off the side
-ok   chromium tablet, vault: accessible
-ok   chromium tablet, load a card: nothing runs off the side
-ok   chromium tablet, load a card: accessible
-ok   chromium tablet, card: nothing runs off the side
-ok   chromium tablet, card: accessible
-ok   chromium tablet, card details: nothing runs off the side
-ok   chromium tablet, card details: accessible
-ok   chromium tablet, home: nothing runs off the side
-ok   chromium tablet, home: accessible
-ok   chromium tablet: no errors in the console
-ok   chromium desktop, start: nothing runs off the side
-ok   chromium desktop, start: accessible
-ok   chromium desktop, open: nothing runs off the side
-ok   chromium desktop, open: accessible
-ok   chromium desktop, vault: nothing runs off the side
-ok   chromium desktop, vault: accessible
-ok   chromium desktop, load a card: nothing runs off the side
-ok   chromium desktop, load a card: accessible
-ok   chromium desktop, card: nothing runs off the side
-ok   chromium desktop, card: accessible
-ok   chromium desktop, card details: nothing runs off the side
-ok   chromium desktop, card details: accessible
-ok   chromium desktop, home: nothing runs off the side
-ok   chromium desktop, home: accessible
-ok   chromium desktop: no errors in the console
-ok   chromium zoomed in, start: nothing runs off the side
-ok   chromium zoomed in, start: accessible
-ok   chromium zoomed in, open: nothing runs off the side
-ok   chromium zoomed in, open: accessible
-ok   chromium zoomed in, vault: nothing runs off the side
-ok   chromium zoomed in, vault: accessible
-ok   chromium zoomed in, load a card: nothing runs off the side
-ok   chromium zoomed in, load a card: accessible
-ok   chromium zoomed in, card: nothing runs off the side
-ok   chromium zoomed in, card: accessible
-ok   chromium zoomed in, card details: nothing runs off the side
-ok   chromium zoomed in, card details: accessible
-ok   chromium zoomed in, home: nothing runs off the side
-ok   chromium zoomed in, home: accessible
-ok   chromium zoomed in: no errors in the console
-ok   keyboard only: the whole trip, home included
-ok   keyboard only: what has focus is always marked
-ok   keyboard only: no errors in the console
-ok   firefox phone, start: nothing runs off the side
-ok   firefox phone, start: accessible
-ok   firefox phone, open: nothing runs off the side
-ok   firefox phone, open: accessible
-ok   firefox phone, vault: nothing runs off the side
-ok   firefox phone, vault: accessible
-ok   firefox phone, load a card: nothing runs off the side
-ok   firefox phone, load a card: accessible
-ok   firefox phone, card: nothing runs off the side
-ok   firefox phone, card: accessible
-ok   firefox phone, card details: nothing runs off the side
-ok   firefox phone, card details: accessible
-ok   firefox phone, home: nothing runs off the side
-ok   firefox phone, home: accessible
-ok   firefox phone: no errors in the console
-ok   firefox tablet, start: nothing runs off the side
-ok   firefox tablet, start: accessible
-ok   firefox tablet, open: nothing runs off the side
-ok   firefox tablet, open: accessible
-ok   firefox tablet, vault: nothing runs off the side
-ok   firefox tablet, vault: accessible
-ok   firefox tablet, load a card: nothing runs off the side
-ok   firefox tablet, load a card: accessible
-ok   firefox tablet, card: nothing runs off the side
-ok   firefox tablet, card: accessible
-ok   firefox tablet, card details: nothing runs off the side
-ok   firefox tablet, card details: accessible
-ok   firefox tablet, home: nothing runs off the side
-ok   firefox tablet, home: accessible
-ok   firefox tablet: no errors in the console
-ok   firefox desktop, start: nothing runs off the side
-ok   firefox desktop, start: accessible
-ok   firefox desktop, open: nothing runs off the side
-ok   firefox desktop, open: accessible
-ok   firefox desktop, vault: nothing runs off the side
-ok   firefox desktop, vault: accessible
-ok   firefox desktop, load a card: nothing runs off the side
-ok   firefox desktop, load a card: accessible
-ok   firefox desktop, card: nothing runs off the side
-ok   firefox desktop, card: accessible
-ok   firefox desktop, card details: nothing runs off the side
-ok   firefox desktop, card details: accessible
-ok   firefox desktop, home: nothing runs off the side
-ok   firefox desktop, home: accessible
-ok   firefox desktop: no errors in the console
-ok   firefox zoomed in, start: nothing runs off the side
-ok   firefox zoomed in, start: accessible
-ok   firefox zoomed in, open: nothing runs off the side
-ok   firefox zoomed in, open: accessible
-ok   firefox zoomed in, vault: nothing runs off the side
-ok   firefox zoomed in, vault: accessible
-ok   firefox zoomed in, load a card: nothing runs off the side
-ok   firefox zoomed in, load a card: accessible
-ok   firefox zoomed in, card: nothing runs off the side
-ok   firefox zoomed in, card: accessible
-ok   firefox zoomed in, card details: nothing runs off the side
-ok   firefox zoomed in, card details: accessible
-ok   firefox zoomed in, home: nothing runs off the side
-ok   firefox zoomed in, home: accessible
-ok   firefox zoomed in: no errors in the console
-ok   webkit phone, start: nothing runs off the side
-ok   webkit phone, start: accessible
-ok   webkit phone, open: nothing runs off the side
-ok   webkit phone, open: accessible
-ok   webkit phone, vault: nothing runs off the side
-ok   webkit phone, vault: accessible
-ok   webkit phone, load a card: nothing runs off the side
-ok   webkit phone, load a card: accessible
-ok   webkit phone, card: nothing runs off the side
-ok   webkit phone, card: accessible
-ok   webkit phone, card details: nothing runs off the side
-ok   webkit phone, card details: accessible
-ok   webkit phone, home: nothing runs off the side
-ok   webkit phone, home: accessible
-ok   webkit phone: no errors in the console
-ok   webkit tablet, start: nothing runs off the side
-ok   webkit tablet, start: accessible
-ok   webkit tablet, open: nothing runs off the side
-ok   webkit tablet, open: accessible
-ok   webkit tablet, vault: nothing runs off the side
-ok   webkit tablet, vault: accessible
-ok   webkit tablet, load a card: nothing runs off the side
-ok   webkit tablet, load a card: accessible
-ok   webkit tablet, card: nothing runs off the side
-ok   webkit tablet, card: accessible
-ok   webkit tablet, card details: nothing runs off the side
-ok   webkit tablet, card details: accessible
-ok   webkit tablet, home: nothing runs off the side
-ok   webkit tablet, home: accessible
-ok   webkit tablet: no errors in the console
-ok   webkit desktop, start: nothing runs off the side
-ok   webkit desktop, start: accessible
-ok   webkit desktop, open: nothing runs off the side
-ok   webkit desktop, open: accessible
-ok   webkit desktop, vault: nothing runs off the side
-ok   webkit desktop, vault: accessible
-ok   webkit desktop, load a card: nothing runs off the side
-ok   webkit desktop, load a card: accessible
-ok   webkit desktop, card: nothing runs off the side
-ok   webkit desktop, card: accessible
-ok   webkit desktop, card details: nothing runs off the side
-ok   webkit desktop, card details: accessible
-ok   webkit desktop, home: nothing runs off the side
-ok   webkit desktop, home: accessible
-ok   webkit desktop: no errors in the console
-ok   webkit zoomed in, start: nothing runs off the side
-ok   webkit zoomed in, start: accessible
-ok   webkit zoomed in, open: nothing runs off the side
-ok   webkit zoomed in, open: accessible
-ok   webkit zoomed in, vault: nothing runs off the side
-ok   webkit zoomed in, vault: accessible
-ok   webkit zoomed in, load a card: nothing runs off the side
-ok   webkit zoomed in, load a card: accessible
-ok   webkit zoomed in, card: nothing runs off the side
-ok   webkit zoomed in, card: accessible
-ok   webkit zoomed in, card details: nothing runs off the side
-ok   webkit zoomed in, card details: accessible
-ok   webkit zoomed in, home: nothing runs off the side
-ok   webkit zoomed in, home: accessible
-ok   webkit zoomed in: no errors in the console
+ok   chromium phone, start: nothing runs off the side 
+ok   chromium phone, start: accessible 
+ok   chromium phone, open: nothing runs off the side 
+ok   chromium phone, open: accessible 
+ok   chromium phone, vault: nothing runs off the side 
+ok   chromium phone, vault: accessible 
+ok   chromium phone, load a card: nothing runs off the side 
+ok   chromium phone, load a card: accessible 
+ok   chromium phone, card: nothing runs off the side 
+ok   chromium phone, card: accessible 
+ok   chromium phone, card details: nothing runs off the side 
+ok   chromium phone, card details: accessible 
+ok   chromium phone, home: nothing runs off the side 
+ok   chromium phone, home: accessible 
+ok   chromium phone: no errors in the console 
+ok   chromium tablet, start: nothing runs off the side 
+ok   chromium tablet, start: accessible 
+ok   chromium tablet, open: nothing runs off the side 
+ok   chromium tablet, open: accessible 
+ok   chromium tablet, vault: nothing runs off the side 
+ok   chromium tablet, vault: accessible 
+ok   chromium tablet, load a card: nothing runs off the side 
+ok   chromium tablet, load a card: accessible 
+ok   chromium tablet, card: nothing runs off the side 
+ok   chromium tablet, card: accessible 
+ok   chromium tablet, card details: nothing runs off the side 
+ok   chromium tablet, card details: accessible 
+ok   chromium tablet, home: nothing runs off the side 
+ok   chromium tablet, home: accessible 
+ok   chromium tablet: no errors in the console 
+ok   chromium desktop, start: nothing runs off the side 
+ok   chromium desktop, start: accessible 
+ok   chromium desktop, open: nothing runs off the side 
+ok   chromium desktop, open: accessible 
+ok   chromium desktop, vault: nothing runs off the side 
+ok   chromium desktop, vault: accessible 
+ok   chromium desktop, load a card: nothing runs off the side 
+ok   chromium desktop, load a card: accessible 
+ok   chromium desktop, card: nothing runs off the side 
+ok   chromium desktop, card: accessible 
+ok   chromium desktop, card details: nothing runs off the side 
+ok   chromium desktop, card details: accessible 
+ok   chromium desktop, home: nothing runs off the side 
+ok   chromium desktop, home: accessible 
+ok   chromium desktop: no errors in the console 
+ok   chromium zoomed in, start: nothing runs off the side 
+ok   chromium zoomed in, start: accessible 
+ok   chromium zoomed in, open: nothing runs off the side 
+ok   chromium zoomed in, open: accessible 
+ok   chromium zoomed in, vault: nothing runs off the side 
+ok   chromium zoomed in, vault: accessible 
+ok   chromium zoomed in, load a card: nothing runs off the side 
+ok   chromium zoomed in, load a card: accessible 
+ok   chromium zoomed in, card: nothing runs off the side 
+ok   chromium zoomed in, card: accessible 
+ok   chromium zoomed in, card details: nothing runs off the side 
+ok   chromium zoomed in, card details: accessible 
+ok   chromium zoomed in, home: nothing runs off the side 
+ok   chromium zoomed in, home: accessible 
+ok   chromium zoomed in: no errors in the console 
+ok   chromium without Vibed, start: nothing runs off the side 
+ok   chromium without Vibed, start: accessible 
+ok   chromium without Vibed, open: nothing runs off the side 
+ok   chromium without Vibed, open: accessible 
+ok   chromium without Vibed, vault: nothing runs off the side 
+ok   chromium without Vibed, vault: accessible 
+ok   chromium without Vibed, load a card: nothing runs off the side 
+ok   chromium without Vibed, load a card: accessible 
+ok   chromium without Vibed, card: nothing runs off the side 
+ok   chromium without Vibed, card: accessible 
+ok   chromium without Vibed, card details: nothing runs off the side 
+ok   chromium without Vibed, card details: accessible 
+ok   chromium without Vibed, home: nothing runs off the side 
+ok   chromium without Vibed, home: accessible 
+ok   chromium without Vibed: no errors in the console 
+ok   keyboard only: the whole trip, home included 
+ok   keyboard only: what has focus is always marked 
+ok   keyboard only: no errors in the console 
+ok   firefox phone, start: nothing runs off the side 
+ok   firefox phone, start: accessible 
+ok   firefox phone, open: nothing runs off the side 
+ok   firefox phone, open: accessible 
+ok   firefox phone, vault: nothing runs off the side 
+ok   firefox phone, vault: accessible 
+ok   firefox phone, load a card: nothing runs off the side 
+ok   firefox phone, load a card: accessible 
+ok   firefox phone, card: nothing runs off the side 
+ok   firefox phone, card: accessible 
+ok   firefox phone, card details: nothing runs off the side 
+ok   firefox phone, card details: accessible 
+ok   firefox phone, home: nothing runs off the side 
+ok   firefox phone, home: accessible 
+ok   firefox phone: no errors in the console 
+ok   firefox tablet, start: nothing runs off the side 
+ok   firefox tablet, start: accessible 
+ok   firefox tablet, open: nothing runs off the side 
+ok   firefox tablet, open: accessible 
+ok   firefox tablet, vault: nothing runs off the side 
+ok   firefox tablet, vault: accessible 
+ok   firefox tablet, load a card: nothing runs off the side 
+ok   firefox tablet, load a card: accessible 
+ok   firefox tablet, card: nothing runs off the side 
+ok   firefox tablet, card: accessible 
+ok   firefox tablet, card details: nothing runs off the side 
+ok   firefox tablet, card details: accessible 
+ok   firefox tablet, home: nothing runs off the side 
+ok   firefox tablet, home: accessible 
+ok   firefox tablet: no errors in the console 
+ok   firefox desktop, start: nothing runs off the side 
+ok   firefox desktop, start: accessible 
+ok   firefox desktop, open: nothing runs off the side 
+ok   firefox desktop, open: accessible 
+ok   firefox desktop, vault: nothing runs off the side 
+ok   firefox desktop, vault: accessible 
+ok   firefox desktop, load a card: nothing runs off the side 
+ok   firefox desktop, load a card: accessible 
+ok   firefox desktop, card: nothing runs off the side 
+ok   firefox desktop, card: accessible 
+ok   firefox desktop, card details: nothing runs off the side 
+ok   firefox desktop, card details: accessible 
+ok   firefox desktop, home: nothing runs off the side 
+ok   firefox desktop, home: accessible 
+ok   firefox desktop: no errors in the console 
+ok   firefox zoomed in, start: nothing runs off the side 
+ok   firefox zoomed in, start: accessible 
+ok   firefox zoomed in, open: nothing runs off the side 
+ok   firefox zoomed in, open: accessible 
+ok   firefox zoomed in, vault: nothing runs off the side 
+ok   firefox zoomed in, vault: accessible 
+ok   firefox zoomed in, load a card: nothing runs off the side 
+ok   firefox zoomed in, load a card: accessible 
+ok   firefox zoomed in, card: nothing runs off the side 
+ok   firefox zoomed in, card: accessible 
+ok   firefox zoomed in, card details: nothing runs off the side 
+ok   firefox zoomed in, card details: accessible 
+ok   firefox zoomed in, home: nothing runs off the side 
+ok   firefox zoomed in, home: accessible 
+ok   firefox zoomed in: no errors in the console 
+ok   firefox without Vibed, start: nothing runs off the side 
+ok   firefox without Vibed, start: accessible 
+ok   firefox without Vibed, open: nothing runs off the side 
+ok   firefox without Vibed, open: accessible 
+ok   firefox without Vibed, vault: nothing runs off the side 
+ok   firefox without Vibed, vault: accessible 
+ok   firefox without Vibed, load a card: nothing runs off the side 
+ok   firefox without Vibed, load a card: accessible 
+ok   firefox without Vibed, card: nothing runs off the side 
+ok   firefox without Vibed, card: accessible 
+ok   firefox without Vibed, card details: nothing runs off the side 
+ok   firefox without Vibed, card details: accessible 
+ok   firefox without Vibed, home: nothing runs off the side 
+ok   firefox without Vibed, home: accessible 
+ok   firefox without Vibed: no errors in the console 
+ok   webkit phone, start: nothing runs off the side 
+ok   webkit phone, start: accessible 
+ok   webkit phone, open: nothing runs off the side 
+ok   webkit phone, open: accessible 
+ok   webkit phone, vault: nothing runs off the side 
+ok   webkit phone, vault: accessible 
+ok   webkit phone, load a card: nothing runs off the side 
+ok   webkit phone, load a card: accessible 
+ok   webkit phone, card: nothing runs off the side 
+ok   webkit phone, card: accessible 
+ok   webkit phone, card details: nothing runs off the side 
+ok   webkit phone, card details: accessible 
+ok   webkit phone, home: nothing runs off the side 
+ok   webkit phone, home: accessible 
+ok   webkit phone: no errors in the console 
+ok   webkit tablet, start: nothing runs off the side 
+ok   webkit tablet, start: accessible 
+ok   webkit tablet, open: nothing runs off the side 
+ok   webkit tablet, open: accessible 
+ok   webkit tablet, vault: nothing runs off the side 
+ok   webkit tablet, vault: accessible 
+ok   webkit tablet, load a card: nothing runs off the side 
+ok   webkit tablet, load a card: accessible 
+ok   webkit tablet, card: nothing runs off the side 
+ok   webkit tablet, card: accessible 
+ok   webkit tablet, card details: nothing runs off the side 
+ok   webkit tablet, card details: accessible 
+ok   webkit tablet, home: nothing runs off the side 
+ok   webkit tablet, home: accessible 
+ok   webkit tablet: no errors in the console 
+ok   webkit desktop, start: nothing runs off the side 
+ok   webkit desktop, start: accessible 
+ok   webkit desktop, open: nothing runs off the side 
+ok   webkit desktop, open: accessible 
+ok   webkit desktop, vault: nothing runs off the side 
+ok   webkit desktop, vault: accessible 
+ok   webkit desktop, load a card: nothing runs off the side 
+ok   webkit desktop, load a card: accessible 
+ok   webkit desktop, card: nothing runs off the side 
+ok   webkit desktop, card: accessible 
+ok   webkit desktop, card details: nothing runs off the side 
+ok   webkit desktop, card details: accessible 
+ok   webkit desktop, home: nothing runs off the side 
+ok   webkit desktop, home: accessible 
+ok   webkit desktop: no errors in the console 
+ok   webkit zoomed in, start: nothing runs off the side 
+ok   webkit zoomed in, start: accessible 
+ok   webkit zoomed in, open: nothing runs off the side 
+ok   webkit zoomed in, open: accessible 
+ok   webkit zoomed in, vault: nothing runs off the side 
+ok   webkit zoomed in, vault: accessible 
+ok   webkit zoomed in, load a card: nothing runs off the side 
+ok   webkit zoomed in, load a card: accessible 
+ok   webkit zoomed in, card: nothing runs off the side 
+ok   webkit zoomed in, card: accessible 
+ok   webkit zoomed in, card details: nothing runs off the side 
+ok   webkit zoomed in, card details: accessible 
+ok   webkit zoomed in, home: nothing runs off the side 
+ok   webkit zoomed in, home: accessible 
+ok   webkit zoomed in: no errors in the console 
+ok   webkit without Vibed, start: nothing runs off the side 
+ok   webkit without Vibed, start: accessible 
+ok   webkit without Vibed, open: nothing runs off the side 
+ok   webkit without Vibed, open: accessible 
+ok   webkit without Vibed, vault: nothing runs off the side 
+ok   webkit without Vibed, vault: accessible 
+ok   webkit without Vibed, load a card: nothing runs off the side 
+ok   webkit without Vibed, load a card: accessible 
+ok   webkit without Vibed, card: nothing runs off the side 
+ok   webkit without Vibed, card: accessible 
+ok   webkit without Vibed, card details: nothing runs off the side 
+ok   webkit without Vibed, card details: accessible 
+ok   webkit without Vibed, home: nothing runs off the side 
+ok   webkit without Vibed, home: accessible 
+ok   webkit without Vibed: no errors in the console 
 all passed

@@ -64,7 +64,7 @@ scripts/check-deployed.sh
 (cd job && npm ci && npm run coverage && node tests/breaks.mjs && npm run load)
 ```
 
-A fresh copy of the repo was built and tested this way on 1 January 2027, except for the proofs, the long sequences and the deliberate breaks. GitHub runs the proofs and the 137 breaks in the job and app from its own fresh copy on every push. It runs the long sequences and the 41 breaks in the vault weekly and on request. The new build was the same as the programs on chain.
+A fresh copy of the repo was built and tested this way on 1 January 2027, except for the proofs, the long sequences and the deliberate breaks. GitHub runs the proofs and the 159 breaks in the job and app from its own fresh copy on every push. It runs the long sequences and the 41 breaks in the vault weekly and on request. The new build was the same as the programs on chain.
 
 ## The full checklist
 
@@ -79,7 +79,7 @@ Every kind of test we hold a project to, and where Koala stands.
 | Property, invariant, fuzz, simulation | Yes. Random sequences for the vault, simulated worlds for the job and random requests for the server. |
 | Formal verification | Partly. The date, fee and term rules are proved. The account handling is only tested. |
 | Regression | Yes. Faults found in the job or server have a test marked "Regression" or are named in [the security review](security.md). |
-| Mutation | Yes. 41 breaks in the vault and 137 in the job and app. |
+| Mutation | Yes. 41 breaks in the vault and 159 in the job and app. |
 | Differential | Yes. A separate model checks the vault after every action. |
 | Reconciliation, asset conservation | Yes. Every sequence adds up all the USDC. The demo and the job's worlds do the same. |
 | Failure injection, recovery, idempotency | Yes. Services fail, replies are lost and the job restarts. Nothing is paid or loaded twice. |
