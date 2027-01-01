@@ -16,8 +16,8 @@ const PER_MINUTE = 240;
 export function website({ app, gift = null, about, vaultView, health = () => ({ ok: true }), behindProxy = false, signin, root, log = () => {}, secure = false }) {
   // Read once at the start, so a request can only ever name one of these files.
   const files = new Map(fs.readdirSync(root, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && TYPES[path.extname(f.name)]).map((f) => {
-    const full = path.join(f.parentPath, f.name);
-    return [`/${path.relative(root, full).split(path.sep).join("/")}`, full];
+    const full = path.join(f.parentPath, f.name), type = path.extname(f.name);
+    return [`/${path.relative(root, full).split(path.sep).join("/")}`, { bytes: fs.readFileSync(full), type: TYPES[type], keep: type === ".woff2" ? "max-age=31536000" : "no-cache" }];
   }));
   const visits = new Map();
   setInterval(() => visits.clear(), 60_000).unref();
@@ -65,13 +65,15 @@ export function website({ app, gift = null, about, vaultView, health = () => ({ 
   };
 
   const answer = async (req, res) => {
-    const { pathname, searchParams } = new URL(req.url, "http://koala");
+    const { pathname, searchParams } = URL.parse(req.url, "http://koala") ?? {};
+    if (!pathname) return res.writeHead(400, { "content-type": "text/plain" }).end("Bad address");
     if (!pathname.startsWith("/api/")) {
       const file = files.get(pathname === "/" ? "/index.html" : pathname);
       if (!file || !["GET", "HEAD"].includes(req.method)) return res.writeHead(404, { "content-type": "text/plain" }).end("Not found");
-      return res.writeHead(200, { "content-type": TYPES[path.extname(file)], "cache-control": file.endsWith(".woff2") ? "max-age=31536000" : "no-cache" }).end(fs.readFileSync(file));
+      return res.writeHead(200, { "content-type": file.type, "cache-control": file.keep }).end(file.bytes);
     }
-    const send = (status, value) => res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(value));
+    // After an answer to a request that was not read to its end, the next one on that connection would wait for the rest.
+    const send = (status, value) => res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store", ...(req.method !== "GET" && !req.complete && { connection: "close" }) }).end(JSON.stringify(value));
     try {
       const from = visitor(req), count = (visits.get(from) ?? 0) + 1;
       visits.set(from, count);
@@ -83,7 +85,7 @@ export function website({ app, gift = null, about, vaultView, health = () => ({ 
         return send(pathname === "/api/health" && !value.ok ? 503 : 200, value);
       }
       // Another website may not act through a visitor's session.
-      if (!req.headers.origin || new URL(req.headers.origin).host !== req.headers.host) return send(403, { error: "This request came from another site." });
+      if (!req.headers.origin || URL.parse(req.headers.origin)?.host !== req.headers.host) return send(403, { error: "This request came from another site." });
       return send(200, await writes[pathname](await body(req), req, res));
     } catch (error) {
       if (error instanceof Refused) return send(error.status ?? 400, { error: error.message });
@@ -93,6 +95,7 @@ export function website({ app, gift = null, about, vaultView, health = () => ({ 
   };
   return http.createServer((req, res) => {
     for (const [name, value] of Object.entries(HEADERS)) res.setHeader(name, value);
+    if (secure) res.setHeader("strict-transport-security", "max-age=31536000");
     answer(req, res).catch((error) => { log("error", { message: describe(error) }); if (!res.headersSent) res.writeHead(500); res.end(); });
   });
 }

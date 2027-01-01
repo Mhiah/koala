@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { sign as edSign, createPrivateKey } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
+import { connect } from "node:net";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync } from "@solana/spl-token";
@@ -529,4 +530,50 @@ test("an order Solana refuses, or never answers about, is watched until it can n
     await w.app.sweep();
     assert.equal((await w.app.order(made)).status, "expired");
   }
+});
+
+// Regression: a hidden origin was reported as a service Koala could not reach, and an
+// address that cannot be read as a fault of the server.
+test("requests that make no sense are refused, and none is a fault of the server", async () => {
+  const faults = [], server = website({ app: { submit: async () => ({}) }, about: {}, vaultView: null, signin: signIn(), behindProxy: true, secure: true, log: (...what) => faults.push(what), root: fileURLToPath(new URL("../../web", import.meta.url)) });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  const raw = (text) => new Promise((done) => {
+    let got = ""; const line = connect(server.address().port, "127.0.0.1", () => line.write(text));
+    line.on("data", (part) => { got += part; }).on("error", () => {}).on("close", () => done({ status: Number(got.split(" ")[1]), got }));
+  });
+  const post = (headers, body = "{}") => raw(`POST /api/submit HTTP/1.1\r\nHost: koala\r\n${headers}Content-Length: ${body.length}\r\nConnection: close\r\n\r\n${body}`);
+  try {
+    assert.equal((await post("Origin: https://koala\r\n")).status, 200);
+    for (const origin of ["Origin: null\r\n", "Origin: https://evil.test\r\n", "Origin: koala\r\n", ""]) assert.equal((await post(origin)).status, 403, origin);
+    const odd = await raw("GET // HTTP/1.1\r\nHost: koala\r\nConnection: close\r\n\r\n");
+    assert.equal(odd.status, 400);
+    assert.match(odd.got, /strict-transport-security: max-age=31536000/i);
+    for (const path of ["/../job/package.json", "/%2e%2e/job/package.json", "/..%2fjob/package.json", "/api/constructor", "/api/__proto__"]) assert.equal((await raw(`GET ${path} HTTP/1.1\r\nHost: koala\r\nConnection: close\r\n\r\n`)).status, 404, path);
+
+    // The same sequence every time: numbers from a fixed start.
+    let n = 7; const pick = (from) => from[(n = (n * 48271) % 2147483647) % from.length];
+    for (let i = 0; i < 600; i++) {
+      const text = Array.from({ length: 1 + (n % 30) }, () => pick(["/", ".", "%2e", "%00", "?", "#", "&", "=", "a", "api", "{", '"', "null", "[", "-1", "é", "//", ":", "@", "1e999"])).join("");
+      const sent = pick([() => raw(`GET /${Buffer.from(text).toString("latin1")} HTTP/1.1\r\nHost: koala\r\nX-Real-IP: ${i}\r\nConnection: close\r\n\r\n`), () => post(`Origin: https://koala\r\nX-Real-IP: ${i}\r\n`, encodeURI(text)), () => post(`Origin: ${encodeURI(text)}\r\nX-Real-IP: ${i}\r\n`)]);
+      assert.ok([200, 400, 403, 404].includes((await sent()).status), text);
+    }
+    assert.deepEqual(faults, []);
+  } finally { server.close(); server.closeAllConnections(); }
+});
+
+// Regression: the rest of an oversized request stayed on the connection, so the next request on it waited for seconds.
+test("a connection with an unread request on it is closed", async () => {
+  const server = website({ app: {}, about: {}, vaultView: null, signin: signIn(), root: fileURLToPath(new URL("../../web", import.meta.url)) });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  const ask = (origin, size) => new Promise((done) => {
+    const line = connect(server.address().port, "127.0.0.1", () => line.write(`POST /api/submit HTTP/1.1\r\nHost: koala\r\nOrigin: ${origin}\r\nContent-Length: 50000\r\n\r\n${"x".repeat(size)}`));
+    line.once("data", (part) => { done(String(part)); line.destroy(); }).on("error", () => {});
+  });
+  try {
+    for (const [origin, size, status] of [["https://koala", 20_000, 400], ["https://evil.test", 10, 403]]) {
+      const answer = await ask(origin, size);
+      assert.match(answer, new RegExp(`^HTTP/1.1 ${status} `));
+      assert.match(answer, /\r\nconnection: close\r\n/i);
+    }
+  } finally { server.close(); server.closeAllConnections(); }
 });

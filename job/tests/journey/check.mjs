@@ -3,13 +3,13 @@
 //   node tests/journey/run.mjs                      in one terminal, freshly started
 //   PLAYWRIGHT=path/to/node_modules/ node tests/journey/check.mjs
 //
-// Playwright is not a dependency of Koala, so its place is given here. CHROME can
+// Playwright and axe-core are not dependencies of Koala, so their place is given here. CHROME can
 // name the browser to use, and PICS a folder for a picture of every screen.
 // It ends by saying how much of the page's own code the walk ran.
 import { createRequire } from "node:module";
 import fs from "node:fs";
 
-const { chromium } = createRequire(process.env.PLAYWRIGHT ?? import.meta.url)("playwright");
+const need = createRequire(process.env.PLAYWRIGHT ?? import.meta.url), { chromium } = need("playwright"), { source } = need("axe-core");
 const OUT = process.env.PICS, URL_ = "http://localhost:8790/";
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME });
@@ -31,6 +31,9 @@ const pic = async (name, phone) => {
   await page.setViewportSize({ width: 390, height: 800 }); await page.waitForTimeout(150);
   const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   check(`${name} fits a phone`, over <= 0, over);
+  await page.evaluate(source);
+  const faults = (await page.evaluate(() => window.axe.run(document))).violations.map((v) => `${v.id}: ${v.nodes[0].target}`);
+  check(`${name} is accessible`, !faults.length, faults.join(", "));
   if (OUT) await page.screenshot({ path: `${OUT}/${name}-phone.png`, fullPage: true });
   await page.setViewportSize({ width: 1280, height: 860 }); await page.waitForTimeout(100);
 };

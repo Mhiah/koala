@@ -41,6 +41,8 @@ jobs:
           (cd tests/vault && cargo clippy --locked --all-targets -- -D warnings)
       - name: Build for devnet and mainnet
         run: scripts/build.sh
+      - name: The program on chain is this one
+        run: scripts/check-deployed.sh
       - name: Rule unit tests
         run: cd contracts/vault && cargo test --locked
       - name: Tests against copies of Circle's programs
@@ -55,7 +57,7 @@ jobs:
         timeout-minutes: 6
         run: |
           (cd job && npm ci)
-          npm install --prefix "$RUNNER_TEMP/walk" --no-save playwright@1.66.1
+          npm install --prefix "$RUNNER_TEMP/walk" --no-save playwright@1.66.1 axe-core@4.14.1
           cd job
           node tests/journey/run.mjs > "$RUNNER_TEMP/site.log" 2>&1 &
           for i in $(seq 120); do grep -q "ready at" "$RUNNER_TEMP/site.log" && break; sleep 0.5; done
@@ -80,6 +82,23 @@ jobs:
         run: KOALA_CASES=${{ github.event_name == 'push' && 300 || 5000 }} npm run coverage
       - name: Deliberate breaks
         run: node tests/breaks.mjs
+
+  # Chrome, Firefox and Safari's engine, on a phone, a tablet and a desktop.
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: cd job && npm ci
+      - name: Install browsers
+        run: |
+          npm install --prefix "$RUNNER_TEMP/walk" --no-save playwright@1.66.1 axe-core@4.14.1
+          "$RUNNER_TEMP/walk/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+      - name: The whole demo, with accessibility and keyboard checks
+        run: cd job && PLAYWRIGHT="$RUNNER_TEMP/walk/node_modules/" node tests/journey/demo.mjs
 
   proofs:
     runs-on: ubuntu-latest
@@ -118,5 +137,11 @@ jobs:
       # Only the program's own dependencies end up on chain.
       - name: Known vulnerabilities in the program's dependencies
         run: cd contracts/vault && cargo audit --deny warnings
+      - name: Known vulnerabilities in the job's and the website's dependencies
+        run: cd job && npm audit --package-lock-only --omit=dev --audit-level=high
+      - name: Unsafe patterns in the code
+        run: >
+          docker run --rm -v "$PWD:/src" semgrep/semgrep:1.142.0
+          semgrep scan --metrics=off --error --config p/javascript --config p/nodejs --config p/rust --config p/github-actions --config p/dockerfile
       - name: Secrets in the full history
         run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact --verbose

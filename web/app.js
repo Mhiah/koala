@@ -43,7 +43,7 @@ const doing = (name, text, busy, look = "btn wide") => h`<button class="${look}"
 /** The least a card can hold, and what to send for it. */
 const LEAST = 5;
 const enoughFor = (need) => toSend(need, (ui.quote?.depositFee ?? 90_000) + 5_000);
-const sendMore = (title, note) => h`<div class="panel"><h3>${title}</h3><p class="soft under">${note}</p>${amountField("Amount", h`<span id="side" class="soft">${ui.held == null ? "" : `You have ${show(ui.held)} USDC`}</span>`)}
+const sendMore = (title, note) => h`<div class="panel"><h2>${title}</h2><p class="soft under">${note}</p>${amountField("Amount", h`<span id="side" class="soft">${ui.held == null ? "" : `You have ${show(ui.held)} USDC`}</span>`)}
   ${ui.progress != null ? steps() : world.me.evm ? doing("deposit", "Send USDC", "Sending…") : h`<button class="btn wide" data-do="wallets">Connect your wallets</button>`}${trouble("deposit", "gift")}${noGas()}
   ${ui.adding && !ui.busy && h`<button class="btn wash wide gap" data-do="less">Not now</button>`}</div>`;
 const noGas = () => !isDemo && world.me.evm && (world.me.gas === false ? h`<div class="field home gap"><p>${/no test ETH to pay/.test(ui.error) ? (giftHere() && ui.held >= 1e6 ? "Koala can give you some for free." : "") : h`<b>Your wallet has no test ETH.</b> It pays the network fee when you send. `}${giftHere() ? (ui.held < 1e6 ? h`Get test USDC first, then Koala gives you some. ${here("Get test money")}` : "") : here("Get test money")}</p>
@@ -72,7 +72,7 @@ const screens = {
       <a class="btn wide" href="#/open">Continue</a>
     </div></div>
     <div class="panel how">${trip(false, "half", [["Leaves Base", "You send USDC once."], ["Waits in your vault", "Only you can spend it."], ["Goes home", "You don't need to remember."]])}</div>
-    ${!isDemo && h`<div class="panel how" id="money"><h2>Get test money</h2><p class="lead soft">Koala runs on test networks, so everything here is free and worth nothing.</p><ol class="get">
+    ${!isDemo && h`<div class="panel how" id="money"><h2 class="title">Get test money</h2><p class="lead soft">Koala runs on test networks, so everything here is free and worth nothing.</p><ol class="get">
       <li><b>Two wallets</b><p class="soft">${link("https://rabby.io", "Rabby")} for Base or Arbitrum and ${link("https://phantom.com/download", "Phantom")} for Solana. In Phantom's Developer Settings, turn on Testnet Mode.</p></li>
       <li><b>Test USDC</b><p class="soft">Go to ${link("https://faucet.circle.com", "Circle's faucet")}, choose Base Sepolia and paste your Rabby address. You get 20 every two hours.</p></li>
       <li><b>A little test ETH</b><p class="soft">It pays Base's network fee. ${world.gift ? h`Connect a wallet that holds test USDC, and Koala gives you some on the next page. ${link("https://docs.base.org/get-started/get-funds", "Base lists other places")}.` : h`${link("https://docs.base.org/get-started/get-funds", "Base lists the places")} that give it. Some ask for a free account or a little real ETH in your wallet.`}</p></li></ol>
@@ -80,20 +80,20 @@ const screens = {
 
   open: () => {
     const amount = parse(ui.amount), at = chosen(), q = ui.quote;
-    return h`<h2>Open your vault</h2><div class="grid two">
+    return h`<h1 class="title">Open your vault</h1><div class="grid two">
     <div class="panel stack">
-      <div><h3>Send from</h3>${choices("chain", chains(), ui.chain)}</div>
+      <div><h2>Send from</h2>${choices("chain", chains(), ui.chain)}</div>
       ${amountField("Amount", h`<span id="side" class="soft">${ui.held == null ? "" : `You have ${show(ui.held)} USDC`}</span>`)}
-      <div><h3>Return date</h3>${choices("term", [...TERMS, ["Pick a date", 0]], ui.term)}
+      <div><h2>Return date</h2>${choices("term", [...TERMS, ["Pick a date", 0]], ui.term)}
         ${!ui.term && h`<input class="field" type="datetime-local" id="custom" aria-label="Return date and time" value="${ui.custom}">`}
         <p class="row soft gap">${icon("cal")}<span>${at ? inFull(at) : "Pick a day within the next 90 days."}</span></p></div>
-      <div><h3>Your wallets</h3><div class="stack s">
+      <div><h2>Your wallets</h2><div class="stack s">
         ${wallet("evm", world.me.evm && `${short(world.me.evm)} on ${place(ui.chain)}`, "Unspent money goes here", `Connect a ${place(ui.chain)} wallet`)}
         ${wallet("solana", world.me.solana && `${short(world.me.solana)} on Solana`, "Approves spending", "Connect a Solana wallet")}</div>
       <p class="row soft small gap top">${icon("lock")}<span>Check the date and home address. They are fixed once the vault opens. Don't use an exchange address.</span></p></div>
     </div>
     <div class="stack">
-      <div class="panel"><h3>Before you send</h3>
+      <div class="panel"><h2>Before you send</h2>
         ${rows([["You send", amount == null ? "–" : `${show(amount)} USDC`], ["Circle's fee to Solana, at most", q ? `${show(q.depositFee)} USDC` : "…"], ["Solana fees", "Paid by Koala"], [`${place(ui.chain)} network fee`, isDemo ? "None in the demo" : "Shown in your wallet"],
           ["Reaches your vault, at least", q && amount > q.depositFee ? `${show(amount - q.depositFee)} USDC` : "–", true]])}
         ${ui.progress != null ? steps() : ready() ? doing("start", `Send ${amount == null ? "" : show(amount)} USDC`, "Sending…") : h`<button class="btn wide" data-do="wallets">Connect your wallets</button>`}
@@ -112,19 +112,19 @@ const screens = {
     const due = v.balance || (at === "leaving" ? v.moves.find((m) => m.kind === "home").amount : 0), back = due > (v.homeFee ?? 0) ? `about ${show(due - (v.homeFee ?? 0))} USDC` : "nothing yet";
     const first = v.moves.findLast((m) => m.kind === "in" && m.bridged !== false), chain = place(v.chain);
     const label = { holding: countdown(v.returnAt, now), leaving: "On its way home", empty: ui.pending ? `On its way from ${chain}` : "Empty", spent: "All spent" }[at];
-    return h`<h2 class="hidden">Your vault</h2><div class="grid vault"><div class="stack">
+    return h`<div class="grid vault"><div class="stack">
       <div class="panel dark"><div class="row between top"><div><p class="soft">In your vault</p><p class="huge">${big(v.balance)}</p><p class="soft">USDC on Solana</p></div><span class="tag home" role="status">${label}</span></div>
         ${trip(true, at === "leaving" ? "far" : first ? "half" : "unsent", [[first ? onDay(first.time) : "Next", first ? `${show(v.sent ?? first.amount)} USDC left ${chain}` : `USDC leaves ${chain}`], ["Today", at === "leaving" ? "It left your vault" : "Spend it or leave it"], [at === "leaving" ? "Next" : onDay(v.returnAt), at === "leaving" ? `Arriving on ${chain}` : `The rest goes to ${chain}`]])}</div>
-      <div class="panel"><h3>Activity</h3>
+      <div class="panel"><h2>Activity</h2>
         ${ui.pending && move("in", `Leaving ${chain}`, h`Usually under a minute. ${link(ui.pending.link, "See it")}`, `${show(ui.pending.amount)}`)}
         ${v.moves.map((m) => activity(m, now, chain))}
         ${!v.moves.length && !ui.pending && h`<p class="soft">Nothing has happened yet.</p>`}</div>
     </div><div class="stack">
       ${ui.pending || at === "leaving" ? "" : at === "empty" ? sendMore("Finish sending", "Your vault is open, but no USDC has reached it.")
         : ui.adding || at === "spent" ? sendMore("Add USDC", `It joins this vault and goes home on the same day, ${onDay(v.returnAt)}.`) : ""}
-      ${at === "holding" && h`<div class="panel"><h3>Spend it</h3><p class="soft under">Every payment from the vault needs your approval.</p><div class="stack s"><a class="btn wide" href="#/card">${icon("card")}Load virtual card</a>
+      ${at === "holding" && h`<div class="panel"><h2>Spend it</h2><p class="soft under">Every payment from the vault needs your approval.</p><div class="stack s"><a class="btn wide" href="#/card">${icon("card")}Load virtual card</a>
         ${!ui.adding && !ui.pending && h`<button class="btn wash wide" data-do="add">${icon("in")}Add USDC</button>`}</div></div>`}
-      <div class="panel"><h3>Going home</h3>${rows([["To", short(v.home)], ["On", at === "leaving" ? "On its way now" : when(v.returnAt, now)], ["You get back", back]])}
+      <div class="panel"><h2>Going home</h2>${rows([["To", short(v.home)], ["On", at === "leaving" ? "On its way now" : when(v.returnAt, now)], ["You get back", back]])}
         ${at === "holding" && h`<div class="stack s">${isDemo && h`<button class="btn wide" data-do="skip" ${off()}>Skip to ${onDay(v.returnAt)}</button>`}<button class="btn wash wide" data-do="home" ${off()}>${icon("house")}${ui.busy === "home" ? "Sending…" : "Send it home now"}</button></div>`}
         ${elsewhere("deposit", "gift")}</div>
       <p class="small soft side">After the date, anyone can start the return. It can only go to your address.</p>
@@ -132,7 +132,7 @@ const screens = {
   },
 
   card: () => {
-    const title = h`<div class="row between wrap"><h2>Virtual card</h2><span class="tag white">Test card. It can't pay in real shops.</span></div>`;
+    const title = h`<div class="row between wrap"><h1 class="title">Virtual card</h1><span class="tag white">Test card. It can't pay in real shops.</span></div>`;
     if (!world.cards) return h`${title}${empty("Virtual cards are switched off in this copy of Koala.", h`<a class="btn" href="/?demo#/card">See it in the demo</a>`)}`;
     if (!world.me.solana) return h`${title}${empty("Connect your Solana wallet to see your card.", h`<button class="btn" data-do="wallets">Connect wallets</button>`)}`;
     if (!world.signedIn) return h`${title}${empty("Only you can see your card. Sign a short message to prove it's you. It moves no money.", h`${doing("signin", "Show my card", "Waiting for your wallet…", "btn")}${trouble()}`)}`;
@@ -150,7 +150,7 @@ const screens = {
         ${(v?.moves ?? []).filter((m) => m.kind === "card").slice(0, 5).map((m) => move("in", "Loaded from your vault", when(m.time, world.now()), `+${show(m.load * 1e6)}`))}
         ${doing("purchase", ui.busy === "load" ? "Loading your card…" : "Buy something at the test shop, 2.50", "Paying the test shop…", "btn sm wash wide gap")}${trouble("purchase", "freeze", "details")}</div>`}
       </div>
-      <div class="panel"><h3>${c ? "Load more from your vault" : "Get your virtual card"}</h3>
+      <div class="panel"><h2>${c ? "Load more from your vault" : "Get your virtual card"}</h2>
         <div class="field gap"><p class="small soft">Put on the card</p><div class="row between"><span class="big">${big(ui.load * 1e6)}</span><span class="soft">${show(held)} USDC in your vault</span></div></div>
         <div class="gap">${choices("load", [5, 10, 20].map((n) => [String(n), n]), ui.load)}</div>
         ${rows([["On the card", `${show(ui.load * 1e6)} USDC`], p?.issue > 0 && ["The card itself, once", `${show(p.issue)} USDC`], ["Vibed's fee, 3.8% + 0.10", p ? `${show(p.fee)} USDC` : "…"], ["Leaves your vault", p ? `${show(p.total)} USDC` : "…", true], ["Still going home", p && !short_ ? `${show(held - p.total)} USDC` : "–"]])}
@@ -166,7 +166,7 @@ function cardCost(amount) {
   const p = ui.first;
   if (!world.cards || !p) return "";
   const need = enoughFor(p.total), once = p.issue > 0;
-  return h`<div class="panel"><h3>Want a virtual card?</h3><p class="soft">${once ? `The first one costs ${show(p.issue)} USDC once, on top of what you put on it. ` : ""}To put ${LEAST} on ${once ? "it" : "your card"}, send at least ${show(need)}.</p>
+  return h`<div class="panel"><h2>Want a virtual card?</h2><p class="soft">${once ? `The first one costs ${show(p.issue)} USDC once, on top of what you put on it. ` : ""}To put ${LEAST} on ${once ? "it" : "your card"}, send at least ${show(need)}.</p>
     ${amount != null && amount >= need ? h`<p class="row gap">${icon("ok")}<span>${show(amount)} is enough for one.</span></p>` : h`<button class="btn sm wash gap" data-do="amount" data-value="${need}">Send ${show(need)} instead</button>`}</div>`;
 }
 
@@ -194,11 +194,11 @@ function home(v) {
       <div><p class="date">${onDay(last.trip.time ?? last.time)}, ${atHour(last.trip.time ?? last.time)}</p><h1>${show(sum.home ?? sum.left)} USDC is home.</h1><p class="lead">It's back in your wallet on ${chain}.${last.time >= v.returnAt ? " You didn't have to do anything." : ""}</p></div>
       <div class="row between low"><div class="row stackm">${last.trip.tx ? h`<a class="btn" target="_blank" rel="noopener" href="${explorer}/tx/${last.trip.tx}">See it on ${chain}</a>` : ""}<button class="btn plain" data-do="again">Start again</button></div><svg class="koala" aria-hidden="true" viewBox="0 0 72 60"><use href="#koala"/></svg></div>
     </div><div class="stack">
-      <div class="panel"><h3>Where it all went</h3>${rows([
+      <div class="panel"><h2>Where it all went</h2>${rows([
         wayIn != null ? ["You sent", show(v.sent)] : ["Reached your vault", show(sum.arrived)], wayIn != null && ["Circle's fee to Solana", `−${show(wayIn)}`], wayIn != null && sum.added > 0 && ["Added on Solana", `+${show(sum.added)}`],
         sum.loaded > 0 && ["Put on your virtual card", `−${show(sum.loaded)}`], sum.cardFees > 0 && ["Vibed's card fees", `−${show(sum.cardFees)}`], sum.spent > 0 && ["Paid from your vault", `−${show(sum.spent)}`],
         sum.homeFee != null && ["Circle's fee home", `−${show(sum.homeFee)}`], [`Back on ${chain}`, `${show(sum.home ?? sum.left)} USDC`, true]])}</div>
-      <div class="panel"><h3>${isDemo ? "See a real trip" : "Check it yourself"}</h3>${isDemo && h`<p class="small soft">This demo was pretend. Here is a real trip on the public test networks. 2.00 left the vault and 1.94 arrived.</p>`}
+      <div class="panel"><h2>${isDemo ? "See a real trip" : "Check it yourself"}</h2>${isDemo && h`<p class="small soft">This demo was pretend. Here is a real trip on the public test networks. 2.00 left the vault and 1.94 arrived.</p>`}
         ${proof("ok", "Left the vault", isDemo ? "On Solana's test network" : `${atHour(last.time)} on Solana`, isDemo ? REAL.left : solTx(last.signature))}
         ${proof("house", isDemo ? "Reached the wallet" : "Reached your wallet", isDemo ? "On Base's test network" : `${last.trip.time ? `${atHour(last.trip.time)} on ` : "On "}${chain}`, isDemo ? REAL.home : last.trip.tx && `${explorer}/tx/${last.trip.tx}`)}</div>
     </div></div>`;
@@ -207,7 +207,7 @@ const proof = (name, title, note, href) => h`<div class="act"><span class="ic ${
 
 const header = () => {
   const now = page(), tab = (id, text) => h`<a href="#/${id}" ${now === id || (id === "start" && now === "open") ? new Html('aria-current="page"') : ""}>${text}</a>`;
-  return h`${isDemo && h`<div class="demo"><span><b>Demo.</b> The money and the clock are pretend.</span><span class="row"><button data-do="reset">Start over</button><a href="/">Leave the demo</a></span></div>`}
+  return h`${isDemo && h`<aside class="demo" aria-label="Demo"><span><b>Demo.</b> The money and the clock are pretend.</span><span class="row"><button data-do="reset">Start over</button><a href="/">Leave the demo</a></span></aside>`}
   <header><a class="brand" href="#/start"><svg aria-hidden="true"><use href="#koala"/></svg>Koala</a><nav aria-label="Main">${tab("start", "Start")}${tab("vault", "Vault")}${tab("card", "Card")}</nav>
   ${isDemo ? h`<span class="btn sm plain">${short(world.me.evm)}</span>` : h`<button class="btn sm ${ready() ? "plain" : ""}" data-do="wallets">${ready() ? short(world.me.evm) : "Connect wallet"}</button>`}</header>`;
 };
@@ -215,7 +215,7 @@ const footer = () => !isDemo && h`<footer class="small soft">Koala runs on test 
 
 const picker = () => {
   if (!ui.wallets) return "";
-  const list = found(), group = (kind, title, note, wallets, get) => h`<div><h3>${title}</h3><p class="small soft under">${world.me[kind] ? `Connected: ${short(world.me[kind])}` : note}</p><div class="stack s">
+  const list = found(), group = (kind, title, note, wallets, get) => h`<div><h2>${title}</h2><p class="small soft under">${world.me[kind] ? `Connected: ${short(world.me[kind])}` : note}</p><div class="stack s">
     ${wallets.map((w) => h`<button class="field press" data-do="connect" data-kind="${kind}" data-value="${w.id}" ${off()}>${w.name}</button>`)}
     ${!wallets.length && h`<p class="small">No wallet found in this browser. ${get}</p>`}</div></div>`;
   return h`<div class="veil"><div class="panel stack dialog" role="dialog" aria-modal="true" aria-label="Connect your wallets">
@@ -229,12 +229,15 @@ const waitingOn = () => ui.asking && h`<div class="ask" role="status"><span clas
   <p class="small">${ui.asking.what === "approve" ? "Do it within a minute, or the request expires. " : ""}No window? Look behind this one, or click ${ui.asking.name}'s icon in your browser's toolbar. If nothing is waiting there, reload this page.</p></div>
   ${["connect", "sign"].includes(ui.asking.what) && h`<button class="btn sm" data-do="stop">Stop waiting</button>`}</div>`;
 
+/** A screen with no visible title still names itself to a screen reader. */
+const titled = (screen) => h`${!screen.text.includes("<h1") && h`<h1 class="hidden">${{ vault: "Your vault", card: "Virtual card" }[page()] ?? "Koala"}</h1>`}${screen}`;
+
 const root = document.getElementById("app");
 let drawn = "", opener = null, pressed = false;
 function draw() {
   // Replacing a button between press and release would lose the click.
   if (pressed) return;
-  const text = (world ? h`${header()}<main>${screens[page()]()}</main>${footer()}${picker()}${waitingOn()}` : h`<main>${ui.down ? empty(ui.down, h`<a class="btn" href="/?demo#/open">Try the demo</a>`) : waiting("Starting Koala…")}</main>`).text;
+  const text = (world ? h`${header()}<main>${titled(screens[page()]())}</main>${footer()}${picker()}${waitingOn()}` : h`<main>${titled(ui.down ? empty(ui.down, h`<a class="btn" href="/?demo#/open">Try the demo</a>`) : waiting("Starting Koala…"))}</main>`).text;
   if (text === drawn) return;
   // A redraw must not take the cursor away from someone who is typing.
   const on = document.activeElement, key = on?.id ? `#${on.id}` : on?.dataset?.do ? `[data-do="${on.dataset.do}"]${on.dataset.value ? `[data-value="${CSS.escape(on.dataset.value)}"]` : ""}` : null;
@@ -244,7 +247,7 @@ function draw() {
   const next = key && root.querySelector(key);
   if (dialog && !dialog.contains(next)) dialog.querySelector("button").focus();
   else if (next) { next.focus(); if (at) next.setSelectionRange(...at); }
-  for (const el of root.querySelectorAll("header, main, footer")) el.inert = !!dialog;
+  for (const el of root.querySelectorAll("aside, header, main, footer")) el.inert = !!dialog;
 }
 
 let asked = 0;

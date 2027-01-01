@@ -142,6 +142,10 @@ const BREAKS = [
   ["read only the first hundred vaults", "solana", "i < tokens.length; i += 100", "i < 100; i += 100"],
   ["watch a transaction Circle never saw for ever", "round", "if (!messages && age > GIVE_UP_SECONDS)", "if (false)"],
   ["give up on a transfer in a day", "round", "7 * 24 * 3600", "24 * 3600"],
+  ["blame a service for a hidden origin", "app/http", "URL.parse(req.headers.origin)?.host", "new URL(req.headers.origin).host"],
+  ["fail on an address that cannot be read", "app/http", 'URL.parse(req.url, "http://koala") ?? {}', 'new URL(req.url, "http://koala")'],
+  ["leave an unread request on the connection", "app/http", "!req.complete &&", "false &&"],
+  ["let a browser come back without encryption", "app/http", "if (secure) res", "if (false) res"],
   ["call it home while it is on the way", "web/money", "!m.trip?.arrived)) return", "false)) return"],
 ];
 

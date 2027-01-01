@@ -436,3 +436,13 @@ test("a transaction Circle never sees is watched for a week, then let go", async
   assert.equal((await w.round()).pending, 0);
   assert.match(w.log.at(-1).why, /never seen/);
 });
+
+test("with a thousand vaults, the hundred that are due all get home and a round stays quick", async () => {
+  const w = world({ vaults: Array.from({ length: 1000 }, (_, i) => ({ balance: 5_000_000n, returnAt: i % 10 ? 99_999_999 : 0 })) });
+  const began = performance.now();
+  await rounds(w, 5);
+  const each = (performance.now() - began) / 5;
+  for (const [i, v] of w.vaults.entries()) assert.equal(i % 10 ? v.balance : w.arrived(i), i % 10 ? 5_000_000n : 5_000_000n - 88_000n, `vault ${i}`);
+  // Rounds start a minute apart.
+  assert.ok(each < 1000, `${Math.round(each)} ms a round`);
+});
