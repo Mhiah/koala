@@ -86,7 +86,7 @@ const BREAKS = [
   ["miss a stopped return job", "app/health", "clock() - t < ENOUGH.quietMs", "true"],
   ["quote a bad key in the log", "keys", "catch { throw new Error(`${name} is not a key this app can read`); }", "catch (e) { throw e; }"],
   ["make the payment account every time", "app/service", "if (await conn.getAccountInfo(till)) return false;", ""],
-  ["answer requests from other sites", "app/http", "if (!req.headers.origin || new URL(req.headers.origin).host !== req.headers.host)", "if (false)"],
+  ["answer requests from other sites", "app/http", "if (!req.headers.origin || URL.parse(req.headers.origin)?.host !== req.headers.host)", "if (false)"],
   ["say it is home before the home chain does", "app/history", "if (!m?.nonce || !(await homes.received(chain, m.nonce)))", "if (!m?.nonce)"],
   ["accept a live Vibed key", "app/sandbox", 'if (!/^vbd_test_/.test(key ?? ""))', "if (false)"],
   ["show a card that belongs to someone else", "app/sandbox", ".filter((c) => c.client_ref === owner)", ""],
