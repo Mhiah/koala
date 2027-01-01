@@ -64,6 +64,6 @@ Results are in `evidence/synthetic` for local runs and `evidence/live` for publi
 - The app with Arbitrum on the public test networks. The live trip used Base.
 - Mainnet. The mainnet copy is Circle's real code, but it runs locally.
 - Whether Vibed credits a payment sent by a program.
-- Circle pausing or blocking an address.
+- Circle upgrading its programs. Pausing, blocking an address and a minimum fee are tested on local copies.
 - The job running for days, or with hundreds of vaults, on a live network.
 - The proofs cover the date, fee and term rules, not the account handling. The rules, sequences and deliberate breaks cover that.

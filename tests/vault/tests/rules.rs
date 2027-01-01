@@ -4,7 +4,9 @@
 #![allow(deprecated)] // the runtime still uses the old NotEnoughAccountKeys name
 
 use koala_vault_tests::*;
+use solana_account::Account;
 use solana_instruction::{error::InstructionError, Instruction};
+use solana_transaction_error::TransactionError;
 
 /// Sends something that must fail, then proves the vault is untouched.
 #[track_caller]
@@ -14,6 +16,39 @@ fn refused(w: &mut World, v: &Vault, ix: Instruction, signers: &[&Keypair]) -> S
     assert!(sent.is_err(), "should have been refused");
     assert_eq!(before, (w.balance(&v.usdc), w.record(v), w.svm.get_balance(&v.key)));
     sent
+}
+
+/// Changes one of Circle's settings, as Circle itself could.
+fn edit(w: &mut World, seeds: &[&[u8]], change: impl Fn(&mut Vec<u8>)) {
+    let key = pda(seeds, &circle());
+    let mut account = w.svm.get_account(&key).unwrap();
+    change(&mut account.data);
+    w.svm.set_account(key, account).unwrap();
+}
+
+/// A stranger's return: Circle's refusal number, or none if all of it left.
+#[track_caller]
+fn returning(w: &mut World, v: &Vault, fee: u64) -> Option<u32> {
+    let before = w.balance(&v.usdc);
+    match w.return_by_stranger(v, fee) {
+        Ok(burn) => {
+            assert_eq!((burn, w.balance(&v.usdc)), (w.expected_burn(v, before, fee), 0));
+            None
+        }
+        Err(TransactionError::InstructionError(_, InstructionError::Custom(n))) => {
+            assert_eq!(w.balance(&v.usdc), before);
+            Some(n)
+        }
+        Err(other) => panic!("expected a numbered refusal, got {other:?}"),
+    }
+}
+
+#[track_caller]
+fn owner_spends(w: &mut World, owner: &Keypair, v: &Vault, amount: u64) {
+    let to = w.token_account(owner.pubkey(), 0);
+    let ix = w.spend_ix(&owner.pubkey(), v, &to, amount);
+    w.send(&[ix], &[owner]).unwrap();
+    assert_eq!(w.balance(&to), amount);
 }
 
 fn try_open(w: &mut World, terms: Terms) -> Sent {
@@ -335,6 +370,42 @@ on_both! {
         let ix = w.spend_ix(&owner.pubkey(), &v, &to, 1);
         w.send(&[ix], &[&owner]).unwrap();
         assert_eq!(w.return_by_stranger(&v, 0).unwrap().amount, limit);
+    };
+
+    // Circle can switch on a minimum fee, a share of the amount. It is off today.
+    // The vault's cap is a flat sum, so a big enough vault could not pay it.
+    circle_minimum_fee_blocks_big_returns => |mut w| {
+        let owner = w.wallet();
+        let edge = 2_000 * USD; // One basis point of this is exactly the 0.20 cap.
+        let v = w.open(&owner, Terms::default(), edge);
+        w.set_time(START + HOUR);
+        edit(&mut w, &[b"token_messenger"], |d| d[173..177].copy_from_slice(&1_000u32.to_le_bytes()));
+        assert_eq!(returning(&mut w, &v, 0), Some(6026));
+        assert_eq!(returning(&mut w, &v, 199_999), Some(6026));
+        assert_eq!(returning(&mut w, &v, 200_000), None);
+        w.deposit(&v, edge + USD);
+        assert_eq!(returning(&mut w, &v, 200_000), Some(6026));
+        // The owner can still bring it back to a size that goes home.
+        owner_spends(&mut w, &owner, &v, USD);
+        assert_eq!(returning(&mut w, &v, 200_000), None);
+    };
+
+    circle_pausing_or_blocking_stops_returns_not_spending => |mut w| {
+        let owner = w.wallet();
+        let v = w.open(&owner, Terms::default(), 5 * USD);
+        w.set_time(START + HOUR);
+        edit(&mut w, &[b"token_minter"], |d| d[72] = 1);
+        assert_eq!(returning(&mut w, &v, 0), Some(6002));
+        owner_spends(&mut w, &owner, &v, USD);
+        edit(&mut w, &[b"token_minter"], |d| d[72] = 0);
+
+        let blocked = pda(&[b"denylist_account", v.key.as_ref()], &circle());
+        let mark = Account { lamports: 2_000_000, data: vec![1; 9], owner: circle(), executable: false, rent_epoch: u64::MAX };
+        w.svm.set_account(blocked, mark).unwrap();
+        assert_eq!(returning(&mut w, &v, 0), Some(6021));
+        owner_spends(&mut w, &owner, &v, USD);
+        w.svm.set_account(blocked, Account::default()).unwrap();
+        assert_eq!(returning(&mut w, &v, 0), None);
     };
 
     return_fee_and_balance_refusals => |mut w| {

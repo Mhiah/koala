@@ -12,7 +12,9 @@ This is our own review, with a second pass by a separate AI reviewer that had no
 | Medium | The first design kept SOL in each vault to pay Circle's message deposit. A stranger could drain it with tiny deposits and returns. | Fixed. The caller now pays the deposit. |
 | Medium | Sending SOL to a vault's address before it opened would have blocked it with the usual way of creating accounts. | Fixed. Test: `sending_sol_first_cannot_block_a_vault` |
 | Low | Circle moves at most 10 million USDC per message, so a larger balance cannot go home in one return. | Accepted. The owner can spend it below the limit. Test: `circles_message_limit` |
-| Low | If Circle introduces a minimum fee above a vault's saved cap, that vault's return stops working. The owner can still spend. | Accepted. The app should not offer very low caps. |
+| Medium | Circle's program has a minimum fee, a share of the amount, which is 0 today. The vault's cap is at most a flat 0.20 USDC. If Circle set 0.01%, a vault holding over 2,000 USDC could not go home by itself. At 0.1%, the limit would be 200 USDC. The owner could still spend, but an owner who lost their wallet would have to wait for Circle to lower it. | Open. To be decided before the program is locked. Test: `circle_minimum_fee_blocks_big_returns` |
+| Medium | If Circle pauses USDC transfers or blocks a vault, returns stop until it relents. If it freezes the vault's USDC, spending stops too. If it retires this version of its program, returns stop for good. | Accepted. The vault depends on Circle. Test: `circle_pausing_or_blocking_stops_returns_not_spending` |
+| Low | Nothing closes a vault. Its opening deposit, and any SOL or other token sent to it, stay there. | Accepted. |
 | Low | Anyone can create a second USDC account in a vault's name and return its contents. The real balance is untouched. | Accepted. Apps must read the vault's main USDC account, not count returns. Test: `a_side_account_does_not_affect_the_vault` |
 | Low | Someone could run down the job's wallets by refilling a due vault again and again. Users' money is safe, but automatic returns would stop. | Fixed with daily limits per vault and in total. Tests: `refilling a due vault cannot drain the job, and the money still gets home`, `many tiny vaults cannot drain the job or hold up real money` |
 | Low | Someone moving 5 USDC or more through many vaults could use up the job's daily total, delaying other automatic returns by up to a day. | Accepted. Nothing is lost, and the owner or anyone else can still return a vault. An alert should fire when the limit is reached. |
@@ -27,9 +29,15 @@ This is our own review, with a second pass by a separate AI reviewer that had no
 
 The program is on mainnet, but nobody should use it until these are done.
 
-1. Lock the program, by removing its upgrade key. Until then, whoever holds the key can replace the program and take every vault.
-2. Publish a verified build, so anyone can confirm the deployed program matches this code.
-3. Run the return job somewhere reliable, with an alert when its wallets run low.
+1. Decide whether to keep the flat 0.20 USDC cap, given the minimum fee above. It cannot change later.
+2. Make one small real trip on mainnet. So far only the deployment has happened there, and a trip simulated against mainnet's real accounts.
+3. Publish a verified build, so anyone can confirm the deployed program matches this code. Do it before locking, because publishing the record uses the upgrade key.
+4. Lock the program, by removing its upgrade key. Until then, whoever holds the key can replace the program and take every vault.
+5. Run the return job somewhere reliable, with an alert when its wallets run low.
+
+## Last check before locking
+
+On 1 January 2027 a fresh build matched the programs on devnet and mainnet byte for byte. It used Solana's tools 4.5.0 with platform-tools 1.57. A second AI reviewer, working from the code before reading this page, tried about 15,500 returns with swapped accounts on each copy. Every one that went through was a correct return to the vault's own home. It found no way to take or redirect money, and the three open steps above.
 
 ## Test gaps the second review found
 
@@ -37,6 +45,6 @@ It made deliberate breaks that our tests missed: calling a supplied token or sys
 
 ## Not reviewed
 
-- Live mainnet behaviour
-- Circle pausing, blocking an address or upgrading its programs
+- A real trip on mainnet
+- Circle upgrading its programs
 - The app by a second reviewer, or on a public server
