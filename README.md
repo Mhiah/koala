@@ -147,4 +147,4 @@ Both keys are paths to files kept outside the repo. The fee wallet needs test SO
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). It covers Koala's own code. The [font](web/fonts/LICENSE.txt) and the copies of Circle's programs in [`tests/vault/fixtures`](tests/vault/fixtures) keep their own licences.
