@@ -1,6 +1,7 @@
 // Test ETH for visitors: who gets it, how often, and that nobody gets it twice.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -152,4 +153,23 @@ test("the wallet's key is made once, kept private and never quoted", async (t) =
   assert.equal(await recoverTransactionAddress({ serializedTransaction: raw }), first.address);
   fs.writeFileSync(file, "0xsecret-part");
   assert.throws(() => giftKey(file), (e) => !e.message.includes("secret-part"));
+});
+
+test("only the chain's own receipt says a gift arrived", async (t) => {
+  const answers = { [`0x${"a1".repeat(32)}`]: { result: "0x1" }, [`0x${"a2".repeat(32)}`]: { result: "0x0" }, [`0x${"a3".repeat(32)}`]: { result: null }, [`0x${"a4".repeat(32)}`]: { error: { code: -32602, message: "no" } } };
+  const node = http.createServer((req, res) => {
+    let body = "";
+    req.on("data", (part) => { body += part; }).on("end", () => {
+      const { id, params: [hash] } = JSON.parse(body), { result, error } = answers[hash];
+      const receipt = result && { status: result, transactionHash: hash, blockNumber: "0x1", blockHash: hash, transactionIndex: "0x0", logs: [], from: wallet(1), to: wallet(2), gasUsed: "0x5208", cumulativeGasUsed: "0x5208", effectiveGasPrice: "0x1", type: "0x2", contractAddress: null };
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ jsonrpc: "2.0", id, ...(error ? { error } : { result: receipt }) }));
+    });
+  });
+  await new Promise((done) => node.listen(0, "127.0.0.1", done));
+  t.after(() => { node.closeAllConnections(); node.close(); });
+  const side = giftSide({ net: { homes: { 6: { ...net.homes[6], rpc: `http://127.0.0.1:${node.address().port}` } } }, account: { address: wallet(9) } });
+  const [landed, failed, unseen, broken] = Object.keys(answers);
+  assert.deepEqual([await side.outcome(landed), await side.outcome(failed), await side.outcome(unseen)], [true, false, null]);
+  await assert.rejects(side.outcome(broken));
 });

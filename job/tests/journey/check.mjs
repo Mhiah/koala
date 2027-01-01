@@ -5,6 +5,7 @@
 //
 // Playwright is not a dependency of Koala, so its place is given here. CHROME can
 // name the browser to use, and PICS a folder for a picture of every screen.
+// It ends by saying how much of the page's own code the walk ran.
 import { createRequire } from "node:module";
 import fs from "node:fs";
 
@@ -14,6 +15,9 @@ if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME });
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
 page.setDefaultTimeout(25_000);
+// The browser forgets what ran when a page is loaded again, so this is called before that.
+const visits = [], watch = (p) => p.coverage.startJSCoverage(), collect = async (p) => { visits.push(...(await p.coverage.stopJSCoverage())); await watch(p); };
+await watch(page);
 const errors = []; page.on("console", (m) => m.type() === "error" && errors.push(m.text())); page.on("pageerror", (e) => errors.push(String(e)));
 let bad = 0;
 const check = (name, ok, more = "") => { if (!ok) bad++; console.log(ok ? "ok  " : "FAIL", name, more); };
@@ -131,6 +135,47 @@ await step("no wallet", async () => {
   if (OUT) await p.screenshot({ path: `${OUT}/9-no-wallet.png` });
   const d = await p.getByRole("dialog").innerText(); check("Rabby for Base, Phantom for Solana", /Rabby works for Base/.test(d) && /Phantom works for Solana/.test(d));
 });
+await step("demo", async () => {
+  const p = await (await browser.newContext({ viewport: { width: 1280, height: 860 } })).newPage(), body = () => p.locator("#app").innerText(), asked = [];
+  p.setDefaultTimeout(15_000); p.on("pageerror", (e) => errors.push(String(e))); p.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  p.on("request", (r) => r.url().includes("/api/") && asked.push(r.url()));
+  const tap = (name) => p.getByRole("button", { name }).first().click(), sees = (t) => p.getByText(t).first().waitFor();
+  await watch(p);
+  await p.goto(`${URL_}?demo`); await p.getByRole("link", { name: "Start with USDC" }).click(); await sees("Before you send");
+  await tap("Pick a date"); await p.fill("#custom", "2099-01-01T10:00"); await tap("2 weeks");
+  await tap("Send 50.00 USDC"); await sees("In your vault"); await sees("Arrived from Base");
+  check("the demo takes Circle's fee on the way in", /49\s*\.92/.test(await body()));
+  await p.getByRole("link", { name: "Load virtual card" }).click(); await tap("Approve 30.91 USDC"); await sees("Loaded from your vault");
+  await tap("Buy something at the test shop"); await sees("−2.50");
+  await tap("Show details"); await sees("4000 0000 0000 7101"); await tap("Hide details"); await sees(/•••• 7101/);
+  await tap("Freeze"); await sees("Unfreeze"); await tap("Buy something at the test shop"); await sees(/card is frozen, so the test shop refused/);
+  await tap("Unfreeze"); await sees("Freeze"); await collect(p); await p.reload(); await sees("−2.50");
+  check("the demo's card keeps what was left after a reload", /On the card\s+17\s*\.50/.test(await body()), (/On the card\s+\S+\s*\S*/.exec(await body()) ?? [""])[0].replace(/\s+/g, " "));
+  await p.goto(`${URL_}?demo#/vault`); await tap(/^Skip to/); await sees(/USDC is home/);
+  check("the demo ends with what is left, sent home by itself", /18\.95 USDC is home/.test(await body()) && /You didn't have to do anything/.test(await body()));
+  const proofs = await p.getByRole("link", { name: "Open", exact: true }).evaluateAll((all) => all.map((a) => a.href));
+  check("it links to a real trip", proofs.length === 2 && /explorer\.solana\.com\/tx\//.test(proofs[0]) && /sepolia\.basescan\.org\/tx\//.test(proofs[1]));
+  check("the demo asks the server for nothing", asked.length === 0, asked[0]);
+  await collect(p); await tap("Start over"); await p.goto(`${URL_}?demo#/vault`); await sees("You don't have a vault yet.");
+  await collect(p);
+});
 check("no errors in the console", !errors.length, errors.slice(0, 3).join(" | "));
+// A line counts as run if any visit ran some of it, as in Node's own report.
+await collect(page);
+const ran = new Map();
+for (const { url, source, functions } of visits) {
+  const file = new URL(url).pathname.slice(1);
+  if (!source || !file.endsWith(".js") || file.includes("in-page")) continue;
+  const hit = new Uint8Array(source.length);
+  // Inner ranges come after the ones around them, so the last word is the finest.
+  for (const { startOffset, endOffset, count } of functions.flatMap((f) => f.ranges).sort((a, b) => a.startOffset - b.startOffset || b.endOffset - a.endOffset)) hit.fill(count ? 1 : 0, startOffset, endOffset);
+  const lines = ran.get(file) ?? ran.set(file, source.split("\n").map((line) => ({ code: /\S/.test(line) && !/^\s*(\/\/|\/?\*)/.test(line), run: false }))).get(file);
+  let at = 0;
+  source.split("\n").forEach((line, i) => { if (hit.subarray(at + line.search(/\S|$/), at + line.trimEnd().length).includes(1)) lines[i].run = true; at += line.length + 1; });
+}
+for (const [file, lines] of [...ran].sort()) {
+  const code = lines.filter((l) => l.code), missed = lines.flatMap((l, i) => (l.code && !l.run ? [i + 1] : []));
+  console.log(`lines run  ${file.padEnd(12)} ${((100 * (code.length - missed.length)) / code.length).toFixed(1)}%  not: ${missed.join(" ") || "none"}`);
+}
 console.log(bad ? `${bad} FAILED` : "all passed");
 await browser.close(); process.exit(bad ? 1 : 0);

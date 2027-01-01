@@ -416,3 +416,23 @@ test("whatever fails and whoever interferes, all the money gets home", async () 
   console.log(`${cases} worlds: ${JSON.stringify(seen)}`);
   assert.ok(Object.values(seen).every((n) => n > cases / 10), "every kind of event must really happen");
 });
+
+test("a return too small to be worth delivering is left, and said once", async () => {
+  const w = world({ vaults: [{ balance: 99_999n }, { balance: 100_000n }] });
+  w.burn(w.vaults[0], 0n);
+  w.burn(w.vaults[1], 0n);
+  await rounds(w, 20);
+  assert.deepEqual([w.arrived(0), w.arrived(1), w.delivered], [0n, 100_000n, 1]);
+  assert.deepEqual(w.log.filter((l) => l.event === "leave").map((l) => [l.vault, l.why]), [["vault0", "worth less than the cost of delivering it"]]);
+  assert.deepEqual(w.state.pending, {});
+});
+
+test("a transaction Circle never sees is watched for a week, then let go", async () => {
+  const w = world({ vaults: [] });
+  w.history.push({ signature: "ghost", time: w.time, payer: "stranger", accounts: [] });
+  await w.round(7 * 86_400);
+  assert.equal((await w.round(1)).pending, 1);
+  w.time += 3600; // Past the longest wait between two looks.
+  assert.equal((await w.round()).pending, 0);
+  assert.match(w.log.at(-1).why, /never seen/);
+});

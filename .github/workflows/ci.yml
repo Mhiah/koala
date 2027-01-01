@@ -47,6 +47,19 @@ jobs:
         run: cd tests/vault && cargo test --locked --test rules -- --nocapture
       - name: Random sequences
         run: cd tests/vault && KOALA_CASES=${{ github.event_name == 'push' && 100 || 1700 }} cargo test --locked --test sequences -- --nocapture
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # The real pages, server and vault program in a browser, with pretend wallets.
+      - name: Walk through the whole app and the demo
+        timeout-minutes: 6
+        run: |
+          (cd job && npm ci)
+          npm install --prefix "$RUNNER_TEMP/walk" --no-save playwright@1.66.1
+          cd job
+          node tests/journey/run.mjs > "$RUNNER_TEMP/site.log" 2>&1 &
+          for i in $(seq 120); do grep -q "ready at" "$RUNNER_TEMP/site.log" && break; sleep 0.5; done
+          PLAYWRIGHT="$RUNNER_TEMP/walk/node_modules/" CHROME="$(which google-chrome)" node tests/journey/check.mjs || { tail -40 "$RUNNER_TEMP/site.log"; exit 1; }
       - name: Deliberate breaks (weekly and on request)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: python3 scripts/removed_checks.py
@@ -63,8 +76,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - name: Tests and simulated worlds
-        run: KOALA_CASES=${{ github.event_name == 'push' && 300 || 5000 }} npm test
+      - name: Tests and simulated worlds, with coverage
+        run: KOALA_CASES=${{ github.event_name == 'push' && 300 || 5000 }} npm run coverage
       - name: Deliberate breaks
         run: node tests/breaks.mjs
 

@@ -33,10 +33,12 @@ function world({ vibed = pretendVibed(), balance = 50_000_000 } = {}) {
     getBlockHeight: async () => w.height,
     getAccountInfo: async (k) => w.accounts.get(k.toBase58()) ?? null,
     getMultipleAccountsInfo: async (keys) => keys.map((k) => w.accounts.get(k.toBase58()) ?? null),
+    // Filters as a real node does.
+    getProgramAccounts: async (owner, { filters: [{ dataSize }, { memcmp }] }) => [...w.accounts].filter(([, a]) => a.owner?.equals(owner) && a.data.length === dataSize && a.data.subarray(memcmp.offset).indexOf(bs58.decode(memcmp.bytes)) === 0).map(([k, account]) => ({ pubkey: new PublicKey(k), account })),
     getSignatureStatuses: async (ids) => ({ value: ids.map((id) => w.statuses.get(id) ?? null) }),
     sendRawTransaction: async (raw) => { if (w.refuse) throw w.refuse; w.sent.push(raw); },
   };
-  const circle = { depositQuote: async () => ({ forward: 75_768, basisPoints: 1.3 }), quote: async () => 55_109n };
+  const circle = { depositQuote: async () => ({ forward: w.forward ?? 75_768, basisPoints: 1.3 }), quote: async () => 55_109n };
   const homes = { usdcOf: async () => w.held, gasOf: async () => { if (w.gas === undefined) throw new Error("no answer"); return w.gas; } };
   w.make = () => service({ net, conn, sponsor: w.sponsor, circle, homes, state: w.state, save: () => { w.saves++; }, clock: () => w.time * 1000,
     vibed: w.vibed && vibedSandbox({ key: "vbd_test_x", url: "https://vibed.test", fetch: w.vibed.fetch }) });
@@ -281,6 +283,7 @@ test("signing in proves the wallet, the site and the time", () => {
   assert.equal(s.start({ ...good, owner: key(3).publicKey.toBase58() }), null);
   assert.equal(s.start({ ...good, host: "evil.test" }), null);
   assert.equal(s.start({ ...good, time: "never" }), null);
+  for (const bad of [{ owner: "not an address" }, { owner: undefined }, { signature: undefined }, { signature: "????" }]) assert.equal(s.start({ ...good, ...bad }), null);
   for (const forged of [session.replace(owner, key(3).publicKey.toBase58()), session.slice(0, -2), `${owner}.${now + 1e9}.`, "", undefined, "a.b.c"]) assert.equal(s.owner(forged), null);
   now += 31 * 60_000;
   assert.equal(s.owner(session), null);
@@ -485,4 +488,45 @@ test("the account card payments go to is made once", async () => {
   w.accounts.set(till.toBase58(), { data: Buffer.alloc(165) });
   assert.equal(await w.app.prepareTill(), false);
   assert.equal(w.sent.length, 1);
+});
+
+test("the cost of the trip is quoted both ways, and a strange price stops it", async () => {
+  const w = world();
+  // In: 75,768 + 10%, plus 1.3 hundredths of a percent of 50 USDC, plus 1. Home: 55,109 + 10%.
+  assert.deepEqual(await w.app.quote({ chain: 6, amount: 50_000_000 }), { depositFee: 89_845, homeFee: 60_620, homeFeeCap: 200_000 });
+  for (const amount of [-1, 1.5, "5", undefined, 2 ** 53]) await refused(w.app.quote({ chain: 6, amount }), /not an amount/);
+  await refused(w.app.quote({ chain: 1, amount: 5 }), /Base and Arbitrum/);
+  w.forward = 454_544; // With 10% and the rest, this is exactly 0.50.
+  assert.equal((await w.app.quote({ chain: 6, amount: 0 })).depositFee, 499_999);
+  w.forward = 454_546;
+  await refused(w.app.quote({ chain: 6, amount: 0 }), /unusually high/);
+  await refused(w.app.depositPlan({ vault: w.addVault(), amount: 5e6 }), /unusually high/);
+});
+
+test("a wallet sees its own vaults only, newest first", async () => {
+  const w = world(), early = w.addVault(w.owner, 1, NOW + 5_000), late = w.addVault(w.owner, 1, NOW + 9_000);
+  w.addVault(key(3));
+  // Anyone can make a record that names an owner. Its address gives it away.
+  const copied = Buffer.from(w.accounts.get(early).data);
+  w.accounts.set(key(8).publicKey.toBase58(), { owner: program, data: copied });
+  assert.deepEqual(await w.app.vaults({ owner: w.owner.publicKey.toBase58() }), [{ address: late, returnAt: NOW + 9_000, chain: 6 }, { address: early, returnAt: NOW + 5_000, chain: 6 }]);
+  assert.deepEqual(await w.app.vaults({ owner: key(4).publicKey.toBase58() }), []);
+  await refused(w.app.vaults({ owner: "nope" }), /Solana address/);
+});
+
+test("an order Solana refuses, or never answers about, is watched until it can no longer land", async () => {
+  for (const [fault, note] of [[Object.assign(new Error("bad"), { logs: [] }), "Solana refused it"], [new Error("Simulation failed"), "Solana refused it"], [new Error("timed out"), undefined]]) {
+    const w = world(), made = await w.app.openVault(terms(w));
+    w.refuse = fault;
+    assert.deepEqual(await w.app.submit({ id: made.id, tx: w.approve(made) }), { id: made.id, kind: "open", vault: made.vault, status: "sent", note });
+    w.refuse = null;
+    await w.app.sweep();
+    assert.equal(w.sent.length, 1, "it is sent again while it could still land");
+    w.height += 150;
+    await w.app.sweep();
+    assert.equal((await w.app.order(made)).status, "sent");
+    w.height += 1;
+    await w.app.sweep();
+    assert.equal((await w.app.order(made)).status, "expired");
+  }
 });

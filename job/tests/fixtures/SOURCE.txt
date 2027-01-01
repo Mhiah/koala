@@ -1,5 +1,6 @@
 Captured from Solana devnet and Circle's test API on 2026-12-31. Test money only.
 circle-refused.json      Circle's reply for ykw2bBVahkhf1a5zNtp13E4ZRVeyBMXB9dhiohZDjMFCo5u7xYkJiSuc9oV1s1LCNLYLMHTPXSrT6uzUrjLNsoS
 circle-fees.json         Circle's price list, Solana to Base
+circle-deposit-fees.json Circle's price list, Base to Solana, captured on 2027-01-01
 vault.json               a vault record; expected values are what was sent when opening it
 return-instruction.json  the live early return, with the owner's approval slot blanked

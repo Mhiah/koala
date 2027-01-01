@@ -6,7 +6,7 @@ import fs from "node:fs";
 import { Keypair, PublicKey } from "@solana/web3.js";
 import { circleSide } from "../src/circle.mjs";
 import { devnet as net } from "../src/networks.mjs";
-import { decodeVault, returnInstruction, solanaSide } from "../src/solana.mjs";
+import { decodeVault, returnInstruction, solanaSide, usdcAccount, vaultAddress } from "../src/solana.mjs";
 
 const fixture = (name) => JSON.parse(fs.readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8"));
 const program = new PublicKey(net.program);
@@ -87,4 +87,55 @@ test("the price comes from Circle's real quote, and nonsense is refused", async 
   assert.equal(await quote(real), BigInt(real.find((f) => f.finalityThreshold === 2000).forwardFee.high));
   for (const bad of [[], {}, null, [{ finalityThreshold: 2000 }], [{ finalityThreshold: 2000, forwardFee: { high: 0 } }], [{ finalityThreshold: 2000, forwardFee: { high: "9" } }]])
     await assert.rejects(quote(bad), /not understood/);
+});
+
+test("the price of a deposit comes from Circle's real quote, and nonsense is refused", async () => {
+  const real = fixture("circle-deposit-fees"), paths = [];
+  const quote = (body) => circleSide({ net, fetch: async (url) => { paths.push(new URL(url).pathname); return reply(body)(); } }).depositQuote(6);
+  const fast = real.find((f) => f.finalityThreshold === 1000);
+  assert.deepEqual(await quote(real), { forward: fast.forwardFee.high, basisPoints: fast.minimumFee });
+  // From Base, which Circle calls 6, to Solana, which it calls 5.
+  assert.ok(paths[0].endsWith("/burn/USDC/fees/6/5"), paths[0]);
+  const good = { finalityThreshold: 1000, minimumFee: 1.3, forwardFee: { high: 9 } };
+  assert.deepEqual(await quote([{ ...good, minimumFee: 0 }]), { forward: 9, basisPoints: 0 });
+  for (const bad of [[], {}, null, [{ ...good, finalityThreshold: 2000 }], [{ ...good, forwardFee: undefined }], [{ ...good, forwardFee: { high: 0 } }], [{ ...good, forwardFee: { high: "9" } }], [{ ...good, minimumFee: undefined }], [{ ...good, minimumFee: -1 }]])
+    await assert.rejects(quote(bad), /not understood/);
+});
+
+test("every vault is listed with its own balance, however many there are", async () => {
+  const owner = new PublicKey(new Uint8Array(32).fill(7)).toBuffer(), usdc = new PublicKey(net.usdc), held = new Map(), asked = [];
+  const accounts = Array.from({ length: 130 }, (_, i) => {
+    const id = Buffer.alloc(8); id.writeUInt32LE(i);
+    const pubkey = vaultAddress(program, new PublicKey(owner), id), data = Buffer.alloc(78), token = Buffer.alloc(165);
+    owner.copy(data); id.copy(data, 69); token.writeBigUInt64LE(BigInt(i) * 10n, 64);
+    // One vault has no USDC account yet.
+    if (i !== 60) held.set(usdcAccount(usdc, pubkey).toBase58(), { data: token });
+    return { pubkey, account: { data } };
+  });
+  // A blank record anyone can make is not a vault.
+  accounts.splice(50, 0, { pubkey: new PublicKey(new Uint8Array(32).fill(9)), account: { data: Buffer.alloc(78) } });
+  const clock = Buffer.alloc(40); clock.writeBigInt64LE(1_800_000_000n, 32);
+  const side = solanaSide({ net, conn: {
+    getProgramAccounts: async () => accounts, getAccountInfo: async () => ({ data: clock }),
+    getMultipleAccountsInfo: async (keys) => { asked.push(keys.length); return keys.map((k) => held.get(k.toBase58()) ?? null); },
+  } });
+  const vaults = await side.vaults();
+  assert.deepEqual(vaults.map((v) => v.balance), Array.from({ length: 130 }, (_, i) => (i === 60 ? 0n : BigInt(i) * 10n)));
+  assert.deepEqual(asked, [100, 30]); // Solana answers for at most 100 at a time.
+  assert.equal(await side.now(), 1_800_000_000);
+});
+
+test("a return counts only once Solana accepts it", async () => {
+  const payer = Keypair.fromSeed(new Uint8Array(32).fill(3)), vault = decodeVault(new PublicKey(fixture("vault").pubkey), Buffer.from(fixture("vault").data, "base64"), program);
+  let err = null, sent;
+  const conn = { sendTransaction: async (tx, signers) => { sent = { tx, signers }; return "sig"; }, confirmTransaction: async () => ({ value: { err } }) };
+  const side = solanaSide({ net, payer, conn });
+  assert.equal(await side.returnHome(vault, 60_000n), "sig");
+  const [, back] = sent.tx.instructions;
+  assert.ok(back.programId.equals(program));
+  assert.equal(back.data.readBigUInt64LE(1), 60_000n);
+  assert.ok(back.keys[2].pubkey.equals(payer.publicKey) && back.keys[12].pubkey.equals(sent.signers[1].publicKey));
+  assert.equal(back.keys[0].isSigner, false); // The job never claims to be the owner.
+  err = { InstructionError: [1, { Custom: 100 }] };
+  await assert.rejects(side.returnHome(vault, 60_000n));
 });
