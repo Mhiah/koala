@@ -9,3 +9,8 @@ regexes = [
   '''^4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU$''',
   '''^CCTPV2vPZJS2u2BBsUoscuikbYjnpFmbFsvVuJdgUMQe$''',
 ]
+
+[[allowlists]]
+description = "A made-up secret in job/tests/trial.test.mjs. It opens nothing"
+regexTarget = "secret"
+regexes = ['''^whsec_0123456789abcdef$''']
