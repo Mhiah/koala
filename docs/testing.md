@@ -60,7 +60,7 @@ Results are in `evidence/synthetic` for local runs and `evidence/live` for publi
 
 ## Not tested
 
-- The app with real wallets, such as Phantom. In the live trip, test wallets approved every step and paid Base's gas in USDC.
+- Real wallets, in any automatic test. Rabby and Phantom were tried by hand on the live site, from Base. In the published live trips, test wallets approved every step and paid Base's gas in USDC.
 - The app with Arbitrum on the public test networks. The live trip used Base.
 - Mainnet. The mainnet copy is Circle's real code, but it runs locally.
 - Whether Vibed credits a payment sent by a program.
