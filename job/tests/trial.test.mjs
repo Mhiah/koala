@@ -186,6 +186,10 @@ test("the server passes both on: the demo for browsers, the updates for Vibed", 
     assert.equal((await post("/api/vibed", "x".repeat(20_000), {})).status, 400);
     assert.equal((await (await post("/api/trial/card", JSON.stringify({ token: ME }))).json()).update.what, "was used");
   });
+  // Whatever a browser claims, its limit is counted for the connection it came from.
+  const from = [];
+  await serve({ trial: { card: async (b) => { from.push(b.from); return null; } } }, async (post) => { for (const claim of ["pretend", "other"]) await post("/api/trial/card", JSON.stringify({ token: ME, from: claim })); });
+  assert.deepEqual(from.map((ip) => ip.replace("::ffff:", "")), ["127.0.0.1", "127.0.0.1"]);
   await serve({}, async (post) => {
     assert.equal((await post("/api/trial/load", "{}")).status, 404);
     assert.equal((await post("/api/vibed", "{}")).status, 404);
