@@ -12,7 +12,7 @@ This is our own review, with a second pass by a separate AI reviewer that had no
 | Medium | The first design kept SOL in each vault to pay Circle's message deposit. A stranger could drain it with tiny deposits and returns. | Fixed. The caller now pays the deposit. |
 | Medium | Sending SOL to a vault's address before it opened would have blocked it with the usual way of creating accounts. | Fixed. Test: `sending_sol_first_cannot_block_a_vault` |
 | Low | Circle moves at most 10 million USDC per message, so a larger balance cannot go home in one return. | Accepted. The owner can spend it below the limit. Test: `circles_message_limit` |
-| Medium | Circle's program has a minimum fee, a share of the amount, which is 0 today. The vault's cap is at most a flat 0.20 USDC. If Circle set 0.01%, a vault holding over 2,000 USDC could not go home by itself. At 0.1%, the limit would be 200 USDC. The owner could still spend, but an owner who lost their wallet would have to wait for Circle to lower it. | Open. To be decided before the program is locked. Test: `circle_minimum_fee_blocks_big_returns` |
+| Medium | Circle's program has a minimum fee, a share of the amount, which is 0 today. The vault's cap is at most a flat 0.20 USDC. If Circle set 0.01%, a vault holding over 2,000 USDC could not go home by itself. At 0.1%, the limit would be 200 USDC. The owner could still spend, but an owner who lost their wallet would have to wait for Circle to lower it. | Open, so the program stays unlocked for now. Test: `circle_minimum_fee_blocks_big_returns` |
 | Medium | If Circle pauses USDC transfers or blocks a vault, returns stop until it relents. If it freezes the vault's USDC, spending stops too. If it retires this version of its program, returns stop for good. | Accepted. The vault depends on Circle. Test: `circle_pausing_or_blocking_stops_returns_not_spending` |
 | Low | Nothing closes a vault. Its opening deposit, and any SOL or other token sent to it, stay there. | Accepted. |
 | Low | Anyone can create a second USDC account in a vault's name and return its contents. The real balance is untouched. | Accepted. Apps must read the vault's main USDC account, not count returns. Test: `a_side_account_does_not_affect_the_vault` |
@@ -27,9 +27,9 @@ This is our own review, with a second pass by a separate AI reviewer that had no
 
 ## Must be done before real money
 
-The program is on mainnet, but nobody should use it until these are done.
+The program is on mainnet, but nobody should use it until these are done. On 1 January 2027 we decided to leave it unlocked during the hackathon. Koala runs on test networks only, and locking now would make the fee limit permanent.
 
-1. Decide whether to keep the flat 0.20 USDC cap, given the minimum fee above. It cannot change later.
+1. Decide whether to keep the flat 0.20 USDC cap, given Circle's minimum fee in the findings. It cannot change later.
 2. Make one small real trip on mainnet. So far only the deployment has happened there, and a trip simulated against mainnet's real accounts.
 3. Publish a verified build, so anyone can confirm the deployed program matches this code. Do it before locking, because publishing the record uses the upgrade key.
 4. Lock the program, by removing its upgrade key. Until then, whoever holds the key can replace the program and take every vault.

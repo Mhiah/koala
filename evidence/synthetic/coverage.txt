@@ -1,0 +1,45 @@
+mode: run on one computer, not a live network
+commit: 2ad0e115449b08d9fbafedc45bf6ffcbcc8435a2
+date: 2027-01-01T18:08:28Z
+commands: npm run coverage, node tests/journey/check.mjs and cargo llvm-cov
+
+Return job, server and the pages' helpers (npm run coverage)
+---------------------------------------------------------------
+file           | line % | branch % | funcs % | uncovered lines
+---------------------------------------------------------------
+app            |        |          |         |
+ gift.mjs      | 100.00 |    95.59 |   82.14 |
+ health.mjs    | 100.00 |   100.00 |  100.00 |
+ history.mjs   | 100.00 |    78.26 |   87.50 |
+ http.mjs      | 100.00 |    92.54 |   52.94 |
+ sandbox.mjs   | 100.00 |    90.91 |   93.33 |
+ service.mjs   | 100.00 |    91.67 |   97.96 |
+ signin.mjs    | 100.00 |   100.00 |  100.00 |
+src            |        |          |         |
+ circle.mjs    | 100.00 |   100.00 |  100.00 |
+ decide.mjs    | 100.00 |   100.00 |  100.00 |
+ keys.mjs      | 100.00 |   100.00 |  100.00 |
+ networks.mjs  | 100.00 |   100.00 |  100.00 |
+ once.mjs      | 100.00 |    93.55 |  100.00 |
+ round.mjs     | 100.00 |    97.58 |  100.00 |
+ solana.mjs    |  98.73 |    90.00 |  100.00 | 128-129
+ vibed.mjs     |  98.04 |    93.02 |   72.73 | 40
+..             |        |          |         |
+ web           |        |          |         |
+  demo.js      | 100.00 |    95.24 |   66.67 |
+  live.js      | 100.00 |    87.50 |   72.50 |
+  money.js     | 100.00 |    98.08 |   74.07 |
+  wallets.js   | 100.00 |    87.14 |   88.57 |
+---------------------------------------------------------------
+all files      |  99.82 |    92.82 |   83.90 |
+---------------------------------------------------------------
+
+The pages in a browser (node tests/journey/check.mjs)
+lines run  app.js       99.4%  not: 352 353
+lines run  demo.js      87.3%  not: 51 52 53 54 55 56 57 58 59 60
+lines run  live.js      98.3%  not: 14 15
+lines run  money.js     100.0%  not: none
+lines run  wallets.js   92.6%  not: 46 47 48 58 59 60 92
+
+The vault's rules (cargo llvm-cov). lib.rs runs only as built for Solana, where this tool cannot count.
+rules.rs  lines 100.00%  functions 100.00%  regions 100.00%

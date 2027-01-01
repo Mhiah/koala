@@ -4,7 +4,7 @@
 
 On [the live site](https://koala-vault.up.railway.app), a vault was left alone until its return date. Koala sent the unspent test USDC back to its wallet on Base by itself, 57 seconds after it was due. [See every transaction](evidence/live/hosted-trip.json).
 
-[**Open Koala**](https://koala-vault.up.railway.app) · [**Try the demo**](https://koala-vault.up.railway.app/?demo#/open), which needs no wallet · [How it works](docs/architecture.md) · [Tests](docs/testing.md) · [Security](docs/security.md)
+[**Open Koala**](https://koala-vault.up.railway.app) · [**Try the demo**](https://koala-vault.up.railway.app/?demo#/open), which needs no wallet · [How it works](docs/architecture.md) · [Tests](docs/testing.md) · [Security](docs/security.md) · [Judging points](docs/judging-criteria.md)
 
 ![A Koala vault holding 19.01 USDC, going home on 14 January](docs/images/vault.png)
 
@@ -79,14 +79,16 @@ In these records, test wallets approved each step automatically. We also made th
 | Mathematical proofs of the date, fee and term rules, for every possible input | [4 of 4 hold](evidence/synthetic/proofs.txt) |
 | Random sequences of actions against copies of Circle's real programs | [10,200 run, no promise broken](evidence/synthetic/sequences.txt) |
 | Safety checks removed from the vault on purpose, to see if a test fails | [41 of 41 caught](evidence/synthetic/deliberate-breaks.txt) |
-| The same for the job and the app | [113 breaks](job/tests/breaks.mjs), tried on every push |
+| The same for the job and the app | [133 of 133 caught](evidence/synthetic/app-breaks.txt), tried on every push |
+| The whole app and the demo, walked through in a browser | [On every push](job/tests/journey/check.mjs), with pretend wallets |
+| Lines of code the tests run | [99.8% of the job and server](evidence/synthetic/coverage.txt), 99.4% of the page |
 
 [![checks](https://github.com/Mhiah/koala/actions/workflows/ci.yml/badge.svg)](https://github.com/Mhiah/koala/actions/workflows/ci.yml)
 
 ## What to know before trusting it
 
 - **It is not audited.** The [security review](docs/security.md) is our own.
-- **The vault program is not locked yet.** Until it is, whoever holds its upgrade key could replace it.
+- **The vault program is not locked.** We chose to leave it open during the hackathon, so whoever holds its upgrade key could replace it. The [security review](docs/security.md#must-be-done-before-real-money) says what has to happen first.
 - **Nobody has used it on mainnet.** The program is [deployed there](deployments/mainnet.json), but the app uses test networks only.
 - **Money on a card stays on the card.** Only what is still in the vault goes home.
 - **The app has not been tried with Arbitrum on a live network.** The return job has delivered there.

@@ -29,7 +29,7 @@
 | App pages | `job/tests/web.test.mjs` | Amounts are never rounded, and money is called home only when the home chain says so |
 | Test ETH gifts | `job/tests/gift.test.mjs` | One gift for each wallet, ever. Limits hold for a connection and for the day, also when many ask at once. A restart or a lost answer never gives twice. |
 | Wallets | `job/tests/wallets.test.mjs` | The page says which wallet it is waiting for. An approval nobody answers, or one that comes too late, moves no money and says so. Each deposit is tracked on its own. |
-| App journey | `job/tests/journey/run.mjs` with `check.mjs`, or by hand in a browser | Every step works together on a local Solana, with the real vault program and copies of Circle's. Base, Circle's delivery, Vibed and the wallets are pretend. |
+| App journey | `job/tests/journey/run.mjs` with `check.mjs`, on every push | A browser walks through the whole app and the demo. Every step works together on a local Solana, with the real vault program and copies of Circle's. Base, Circle's delivery, Vibed and the wallets are pretend. |
 | Live app | `job/tests/journey/live.mjs`, by hand in a browser | The real app opens a vault, receives USDC from Base, loads a card and sends the rest home on public test networks. The result is read back from both chains. Only the wallets' approval buttons are stand-ins. With `KOALA_SITE` it does the same on the live site, where the return job has to send the rest home by itself. |
 | Vibed's sandbox | `scripts/live/sandbox-card.mjs` | The card code works with Vibed's real sandbox: paying, loading, buying, freezing and topping up |
 | Live | `scripts/live/round-trip.mjs` | The deployed program works on public test networks |
@@ -53,8 +53,20 @@ scripts/build.sh
 (cd tests/vault && cargo test)
 (cd tests/vault && KOALA_CASES=1700 cargo test --test sequences -- --nocapture)
 python3 scripts/removed_checks.py
-(cd job && npm ci && npm test && node tests/breaks.mjs)
+(cd job && npm ci && npm run coverage && node tests/breaks.mjs)
 ```
+
+## Coverage
+
+Coverage shows which lines ran, not whether they are right. The deliberate breaks check that.
+
+| Part | Lines run | How |
+| --- | --- | --- |
+| Vault rules, `rules.rs` | 100% | `cargo llvm-cov` in `contracts/vault` |
+| Return job, server and the pages' helpers | 99.8% | `npm run coverage` in `job`. A push fails below 95%. |
+| The page itself, `web/app.js` | 99.4% | Counted by the browser walk |
+
+The tool cannot measure `lib.rs`, the rest of the vault program, because the tests run it as built for Solana. Its checks are covered by the 41 deliberate breaks. The files that only start the job and the server, `main.mjs` and `host.mjs`, are not in these numbers. [The full report](../evidence/synthetic/coverage.txt) lists every line that did not run.
 
 Results are in `evidence/synthetic` for local runs and `evidence/live` for public test networks. They are never mixed.
 

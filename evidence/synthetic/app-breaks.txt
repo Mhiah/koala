@@ -1,0 +1,140 @@
+mode: simulated on GitHub's computer, not a live network
+commit: 2ad0e115449b08d9fbafedc45bf6ffcbcc8435a2
+date: 2027-01-01
+command: node tests/breaks.mjs
+run: https://github.com/Mhiah/koala/actions/runs/53177926350
+
+caught     go over the saved cap
+caught     waste a fee Circle will refuse
+caught     return before the date
+caught     offer Circle the bare quote
+caught     ignore what the home chain says
+caught     let the fee take the whole balance
+caught     trust Circle's word that it arrived
+caught     deliver before Circle signs
+caught     never step in when Circle stalls
+caught     wait forever for a refused delivery
+caught     pay to deliver dust
+caught     retry with no limit on the wait
+caught     allow one more a day in total
+caught     allow a fourth payment a day
+caught     let small transfers use more of the total
+caught     treat every transfer as large
+caught     forget other vaults in the total for returns
+caught     treat every transfer as small
+caught     forget other vaults in the total for deliveries
+caught     return in any order
+caught     forget what was already said
+caught     count a day as an hour
+caught     no limit on deliveries
+caught     do not count deliveries
+caught     ignore lost replies to returns
+caught     count strangers' returns against a vault
+caught     never forget old payments
+caught     pay before reading today's payments
+caught     let one stuck transfer use up the limit
+caught     let one failed transfer stop the rest of its transaction
+caught     call a failed transfer finished
+caught     let one limited transfer delay the rest
+caught     deliver oldest first
+caught     repeat the limit message every minute
+caught     forget unsigned transfers
+caught     pay for a stranger's own transfer
+caught     forget vaults the node has not listed
+caught     pay for a transfer to another chain
+caught     compare home addresses by letter case
+caught     let one failure stop the round
+caught     put web addresses in the log
+caught     skip returns made by strangers
+caught     retry at once after a failure
+caught     accept forged vault records
+caught     skip a transaction it could not read
+caught     watch failed transactions
+caught     watch transactions Circle had no part in
+caught     read history newest first
+caught     call a partial read complete
+caught     throw away a partial read
+caught     never move the bookmark
+caught     accept a nonsense price
+caught     take a Circle outage for an answer
+caught     send a transaction that was changed
+caught     let a declined card payment block the next
+caught     send a card payment that was replaced
+caught     allow two card payments at once
+caught     load the card before the vault pays
+caught     trust a failed payment
+caught     take a live payment for a test one
+caught     call an unfinished payment done
+caught     list a load as a purchase
+caught     show a purchase as money in
+caught     no daily limits
+caught     open a vault for an empty wallet
+caught     accept any home chain
+caught     accept an old sign-in
+caught     accept a signature made by another wallet
+caught     accept a forged session
+caught     believe any visitor's own address
+caught     count every visitor as one behind a host
+caught     call an unwell site well
+caught     call an unknown answer fine
+caught     miss a stopped return job
+caught     make the payment account every time
+caught     quote a bad key in the log
+caught     answer requests from other sites
+caught     say it is home before the home chain does
+caught     accept a live Vibed key
+caught     show a card that belongs to someone else
+caught     round what someone typed
+caught     say USDC added on Solana came from Base
+caught     call an unknown fee balance empty
+caught     count money added on Solana as crossed
+caught     suggest too little for a card
+caught     disturb the page when nothing changed
+caught     let an old question hide a new one
+caught     disturb the page when the letters change case
+caught     wait for a wallet for ever
+caught     blame Solana for a late approval
+caught     take an earlier arrival for the new one
+caught     lose the record when a deposit fails
+caught     forget what was sent before
+caught     open a vault that cannot be filled
+caught     give test ETH twice to one wallet
+caught     treat another spelling as another wallet
+caught     check the limits only before waiting
+caught     no limit for one connection
+caught     no daily limit on gifts
+caught     give to a wallet that has ETH
+caught     promise ETH the wallet does not have
+caught     give to a wallet with no USDC
+caught     send a gift before saving it
+caught     never send a lost gift again
+caught     trust the node's count alone
+caught     take a failed gift for a good one
+caught     count every address of an IPv6 home
+caught     leave the gift key readable
+caught     call the site unwell when gifts run low
+caught     let a visitor name another connection
+caught     say test ETH came when it did not
+caught     send from the wrong network
+caught     ask again after someone declined
+caught     take silence for an approval
+caught     stay signed in after the server says no
+caught     sign in for another site
+caught     keep a new account signed in
+caught     hide a card that was paid for and not loaded
+caught     call a slow payment done
+caught     lose a vault that was opened but not filled
+caught     no limit on returns
+caught     show a made-up vault
+caught     accept any deposit price
+caught     call a lost answer a refusal
+caught     crash on a broken sign-in
+caught     call an unseen gift failed
+caught     accept a nonsense deposit price
+caught     price the wrong direction
+caught     give a vault its neighbour's balance
+caught     read only the first hundred vaults
+caught     watch a transaction Circle never saw for ever
+caught     call it home while it is on the way
+caught     give up on a transfer in a day
+133 of 133 deliberate breaks caught; undamaged control passed
