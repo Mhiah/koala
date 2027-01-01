@@ -146,6 +146,27 @@ const BREAKS = [
   ["fail on an address that cannot be read", "app/http", 'URL.parse(req.url, "http://koala") ?? {}', 'new URL(req.url, "http://koala")'],
   ["leave an unread request on the connection", "app/http", "!req.complete &&", "false &&"],
   ["let a browser come back without encryption", "app/http", "if (secure) res", "if (false) res"],
+  ["accept any signature", "app/updates", "if (!given || !timingSafeEqual(right, given)) return false;", ""],
+  ["believe an update about a real card", "app/updates", "livemode !== false ||", ""],
+  ["use an update twice", "app/updates", "|| seen.has(id)", ""],
+  ["forget an update whose work failed", "app/updates", 'if (typeof payment?.id === "string") await', 'seen.add(id); if (typeof payment?.id === "string") await'],
+  ["finish every open order on one message", "app/service", "o.payment === payment && o.status", "o.status"],
+  ["tell Vibed the visitor's secret", "app/trial", '`demo-${createHash("sha256").update(token).digest("hex").slice(0, 32)}`', "`demo-${token}`"],
+  ["let requests to Vibed overlap", "app/sandbox", "line.then(() => send(...request))", "send(...request)"],
+  ["let one lost request stop all the others", "app/sandbox", "line = mine.catch(() => {});", "line = mine;"],
+  ["let the demo hold up people with a vault", "app/trial", "if (vibed.waiting() > TRIALS.line)", "if (false)"],
+  ["ask Vibed about the demo card all the time", "web/demo", "&& clock() - askedAt > 20_000", ""],
+  ["load twice when asked twice", "app/trial", "askForPayment(name,", "askForPayment(crypto.randomUUID(),"],
+  ["let one connection take every demo card", "app/trial", "|| today.filter((l) => l.who === who).length >= TRIALS.loads", ""],
+  ["let everyone together take too many", "app/trial", "today.length >= TRIALS.all ||", ""],
+  ["count a retry as a new card", "app/trial", "if (!loads.has(name))", "if (true)"],
+  ["let one connection press for ever", "app/trial", "if (now.count >= TRIALS.presses)", "if (false)"],
+  ["show a demo card that was not loaded", "app/trial", 'if (status !== "completed") throw', "if (false) throw"],
+  ["go on with a live payment in the demo", "app/trial", "if (payment.livemode !== false)", "if (false)"],
+  ["pass off a made-up card as Vibed's", "web/demo", 'w.card ??= { last4: "7101"', 'w.card ??= { id: "pp_test_1", last4: "7101"'],
+  ["take the money though the load failed", "web/demo", "if (w.card) throw error; return null;", "return null;"],
+  ["load a demo card twice", "web/demo", "(w.orders ?? 0) + 1", "(w.orders = (w.orders ?? 0) + 1)"],
+  ["hide that the card was refused", "web/demo", 'w.card.purchases[0]?.status === "declined"', "false"],
   ["call it home while it is on the way", "web/money", "!m.trip?.arrived)) return", "false)) return"],
 ];
 
@@ -159,7 +180,7 @@ const copy = () => {
 };
 const TESTS = fs.readdirSync(path.join(JOB, "tests")).filter((f) => f.endsWith(".test.mjs")).map((f) => `tests/${f}`);
 // A break has to be caught by the tests of its own part: the website or the job.
-const SITE = ["tests/app.test.mjs", "tests/gift.test.mjs", "tests/wallets.test.mjs", "tests/web.test.mjs"];
+const SITE = ["tests/app.test.mjs", "tests/gift.test.mjs", "tests/trial.test.mjs", "tests/wallets.test.mjs", "tests/web.test.mjs"];
 const testsOf = (file) => TESTS.filter((t) => SITE.includes(t) === file.includes("/"));
 const passes = (root, tests = TESTS) => new Promise((done) => {
   spawn("node", ["--test", ...tests], { cwd: path.join(root, "job"), env: { ...process.env, KOALA_CASES: "100" }, timeout: 120_000, stdio: "ignore" }).on("exit", (code) => done(code === 0));

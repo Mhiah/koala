@@ -6,6 +6,7 @@
 // fees and needs test SOL. The Vibed key must be a test key. Without it the
 // site runs with virtual cards switched off. KOALA_GIFT_KEY, the path where the
 // gift wallet's key is or will be kept, switches on test ETH for visitors.
+// KOALA_VIBED_WEBHOOK, the secret Vibed shows once, switches on its updates.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -24,6 +25,8 @@ import { website } from "./http.mjs";
 import { vibedSandbox } from "./sandbox.mjs";
 import { FEE_CAP, service } from "./service.mjs";
 import { signIn } from "./signin.mjs";
+import { trials } from "./trial.mjs";
+import { updates as fromVibed } from "./updates.mjs";
 
 const has = (name) => !!(process.env[name] || process.env[`${name}_VALUE`]);
 const log = (event, details) => console.log(JSON.stringify({ time: new Date().toISOString(), event, ...details }));
@@ -41,7 +44,8 @@ if ((await conn.getGenesisHash()) !== net.genesis) throw new Error("this is not 
 
 const circle = circleSide({ net }), homes = homeSide({ net });
 const vibed = has("KOALA_VIBED_KEY") ? vibedSandbox({ key: secret("KOALA_VIBED_KEY"), url: process.env.KOALA_VIBED_URL }) : null;
-const app = service({ net, conn, circle, homes, vibed, state, save, log, sponsor });
+const updates = vibed && has("KOALA_VIBED_WEBHOOK") ? fromVibed({ secret: secret("KOALA_VIBED_WEBHOOK"), onPayment: (id) => app.paymentHeard(id) }) : null;
+const app = service({ net, conn, circle, homes, vibed, heard: updates?.about, state, save, log, sponsor });
 if (await app.prepareTill()) log("till", { made: true });
 const purse = has("KOALA_GIFT_KEY") ? giftSide({ net, account: giftKey(process.env.KOALA_GIFT_KEY) }) : null;
 const gift = purse && gifts({ side: purse, homes, state, save, log });
@@ -64,7 +68,7 @@ const well = health({
 });
 
 const port = Number(process.env.PORT ?? 8787);
-website({ app, gift, about, vaultView, health: well, behindProxy: process.env.KOALA_BEHIND_PROXY === "1", log, signin: signIn(), secure: process.env.KOALA_HTTPS === "1", root: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web") })
+website({ app, gift, trial: vibed && trials({ vibed, app }), updates, about, vaultView, health: well, behindProxy: process.env.KOALA_BEHIND_PROXY === "1", log, signin: signIn(), secure: process.env.KOALA_HTTPS === "1", root: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web") })
   .listen(port, process.env.HOST ?? "127.0.0.1", () => log("ready", { port, cards: !!vibed }));
 for (;;) {
   await app.sweep().catch((error) => log("error", { step: "sweep", message: describe(error) }));

@@ -1,6 +1,7 @@
 // The demo: a pretend world inside this browser tab, with its own clock. It
-// contacts nobody. It follows the same rules as the real vault, with fees like
-// the ones measured on the test networks.
+// follows the same rules as the real vault, with fees like the ones measured on
+// the test networks. Only the virtual card is not pretend: Koala's server makes
+// it in Vibed's sandbox. If that fails, the demo makes one up and says so.
 import { Stop } from "./wallets.js";
 
 const HOME_FEE = 60_000, DEPOSIT_FEE = 80_000, KEY = "koala-demo";
@@ -10,7 +11,18 @@ const price = (load, first) => {
   return { load: load * 1e6, issue: issue * 1e4, fee: fee * 1e4, total: (load * 100 + fee + issue) * 1e4 };
 };
 
-export function demo({ store = sessionStorage, wait = pause, clock = Date.now } = {}) {
+/** Asks Koala's server. Anything but a clear answer is a `Stop`. */
+export async function koala(path, body) {
+  let res, reply;
+  try {
+    res = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(25_000) });
+    reply = await res.json();
+  } catch { throw new Stop("Koala's server did not answer. Try again."); }
+  if (!res.ok) throw new Stop(reply?.error ?? "Koala's server did not answer. Try again.");
+  return reply;
+}
+
+export function demo({ store = sessionStorage, wait = pause, clock = Date.now, server = koala } = {}) {
   let saved = null;
   try { saved = JSON.parse(store.getItem(KEY)); } catch { /* start again */ }
   const w = saved ?? { ahead: 0, money: 212_400_000, vault: null, card: null };
@@ -24,6 +36,11 @@ export function demo({ store = sessionStorage, wait = pause, clock = Date.now } 
     w.money += amount - HOME_FEE;
     move("home", amount, { trip: { arrived: true, amount: amount - HOME_FEE, time: now() + 180 } });
   };
+  // A card with an ID is one of Vibed's. The secret is what makes it this visitor's.
+  const ask = async (what, more) => server(`/api/trial/${what}`, { token: w.token, ...more });
+  let askedAt = 0;
+  const heard = (card) => { askedAt = clock(); w.card = card; };
+  const change = async (what, more) => { heard(await ask(what, more)); keep(); };
   const needVault = () => { if (!w.vault?.balance) throw new Stop("There is nothing in your vault."); };
 
   return {
@@ -35,7 +52,11 @@ export function demo({ store = sessionStorage, wait = pause, clock = Date.now } 
     vault: async () => w.vault && structuredClone(w.vault),
     vaults: async () => [],
     pending: () => null,
-    card: async () => w.card && structuredClone(w.card),
+    card: async () => {
+      // Every change answers with the card, so this asks only now and then. If it fails, the last known one will do.
+      if (w.card?.id && clock() - askedAt > 20_000) await ask("card").then((card) => { if (card) { heard(card); keep(); } }, () => {});
+      return w.card && structuredClone(w.card);
+    },
     price: async (load) => price(load, !w.card),
 
     async start({ chain, amount, returnAt }, step) {
@@ -63,16 +84,30 @@ export function demo({ store = sessionStorage, wait = pause, clock = Date.now } 
       needVault();
       const cost = price(load, !w.card);
       if (cost.total > w.vault.balance) throw new Stop("Your vault does not hold enough for that.");
-      await wait(900);
+      let card = null;
+      if (!w.card || w.card.id) {
+        w.token ??= crypto.randomUUID().replaceAll("-", "");
+        keep();
+        // The same order number until it works, so trying again never loads twice.
+        const order = (w.orders ?? 0) + 1;
+        card = await ask("load", { order, load }).catch((error) => { if (w.card) throw error; return null; });
+        if (card) w.orders = order;
+      } else await wait(900);
       w.vault.balance -= cost.total;
       move("card", cost.total, { load });
-      w.card ??= { last4: "7101", expiry: "12/29", balance: 0, frozen: false, purchases: [] };
-      w.card.balance += cost.load;
+      if (card) heard(card);
+      else { w.card ??= { last4: "7101", expiry: "12/29", balance: 0, frozen: false, purchases: [] }; w.card.balance += cost.load; }
       keep();
     },
-    details: async () => ({ number: "4000000000007101", cvv: "123", expiry: "12/29" }),
-    async freeze(on) { w.card.frozen = on; keep(); },
+    details: async () => (w.card.id ? ask("details") : { number: "4000000000007101", cvv: "123", expiry: "12/29" }),
+    async freeze(on) { if (w.card.id) return change("freeze", { on }); w.card.frozen = on; keep(); },
     async purchase() {
+      // Vibed refuses a frozen card itself, and lists the refusal.
+      if (w.card.id && (w.card.frozen || w.card.balance >= 2_500_000)) {
+        await change("purchase");
+        if (w.card.purchases[0]?.status === "declined") throw new Stop(w.card.frozen ? "The card is frozen, so the test shop refused it." : "Vibed refused this purchase.");
+        return;
+      }
       if (w.card.frozen) throw new Stop("The card is frozen, so the test shop refused it.");
       if (w.card.balance < 2_500_000) throw new Stop("There is not enough on the card.");
       w.card.balance -= 2_500_000;

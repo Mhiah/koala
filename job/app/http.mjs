@@ -13,7 +13,7 @@ const HEADERS = {
 const PER_MINUTE = 240;
 
 /** `behindProxy` only where a host puts the visitor's address in X-Real-IP. Anyone could write it themselves elsewhere. */
-export function website({ app, gift = null, about, vaultView, health = () => ({ ok: true }), behindProxy = false, signin, root, log = () => {}, secure = false }) {
+export function website({ app, gift = null, trial = null, updates = null, about, vaultView, health = () => ({ ok: true }), behindProxy = false, signin, root, log = () => {}, secure = false }) {
   // Read once at the start, so a request can only ever name one of these files.
   const files = new Map(fs.readdirSync(root, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && TYPES[path.extname(f.name)]).map((f) => {
     const full = path.join(f.parentPath, f.name), type = path.extname(f.name);
@@ -42,6 +42,7 @@ export function website({ app, gift = null, about, vaultView, health = () => ({ 
     "/api/vault/home": (b) => app.prepareHome(b),
     "/api/card/load": (b) => app.prepareLoad(b),
     ...(gift && { "/api/gift": (b, req) => gift.give({ address: b.address, from: visitor(req) }) }),
+    ...(trial && Object.fromEntries(Object.keys(trial).map((what) => [`/api/trial/${what}`, (b, req) => trial[what]({ ...b, token: String(b.token), from: visitor(req) })]))),
     "/api/submit": (b) => app.submit(b),
     "/api/card/details": (_, req) => app.cardDetails(owner(req)),
     "/api/card/freeze": (b, req) => app.freeze(owner(req), b.on === true),
@@ -54,9 +55,13 @@ export function website({ app, gift = null, about, vaultView, health = () => ({ 
     },
   };
 
+  const read = async (req) => {
+    const parts = []; let size = 0;
+    for await (const part of req) { if ((size += part.length) > 10_000) throw new Refused("That request is too large."); parts.push(part); }
+    return Buffer.concat(parts);
+  };
   const body = async (req) => {
-    let text = "";
-    for await (const part of req) if ((text += part).length > 10_000) throw new Refused("That request is too large.");
+    const text = await read(req);
     try {
       const value = JSON.parse(text);
       if (value && typeof value === "object" && !Array.isArray(value)) return value;
@@ -78,6 +83,8 @@ export function website({ app, gift = null, about, vaultView, health = () => ({ 
       const from = visitor(req), count = (visits.get(from) ?? 0) + 1;
       visits.set(from, count);
       if (count > PER_MINUTE) return send(429, { error: "Too many requests. Wait a minute." });
+      // From Vibed's server, not a browser. Its signature says so, where a browser has its origin.
+      if (updates && pathname === "/api/vibed" && req.method === "POST") return (await updates.take(await read(req), req.headers["x-vibed-signature"])) ? send(200, { ok: true }) : send(401, { error: "That signature was not accepted." });
       const table = req.method === "GET" ? reads : req.method === "POST" ? writes : {};
       if (!Object.hasOwn(table, pathname)) return send(404, { error: "Not found" });
       if (req.method === "GET") {

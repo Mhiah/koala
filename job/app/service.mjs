@@ -41,7 +41,7 @@ export function cardPrice(pricing, load, first) {
   return { load: load * 1e6, issue: issue * 1e4, fee: fee * 1e4, total: (load * 100 + fee + issue) * 1e4 };
 }
 
-export function service({ net, conn, sponsor, circle, homes, vibed, state, save, log = () => {}, clock = Date.now }) {
+export function service({ net, conn, sponsor, circle, homes, vibed, heard = () => null, state, save, log = () => {}, clock = Date.now }) {
   const program = new PublicKey(net.program), usdc = new PublicKey(net.usdc);
   // Card payments go to Koala's own test account. Vibed's sandbox moves no
   // USDC, so there is nobody else to pay.
@@ -259,6 +259,12 @@ export function service({ net, conn, sponsor, circle, homes, vibed, state, save,
       save();
     },
 
+    /** Vibed says a payment changed. Looked up again there, since a message is not proof. */
+    async paymentHeard(payment) {
+      const found = Object.entries(orders).find(([, o]) => o.payment === payment && o.status === "loading");
+      if (found) await self.loadCard(...found);
+    },
+
     readVault,
 
     async vaults({ owner }) {
@@ -274,7 +280,7 @@ export function service({ net, conn, sponsor, circle, homes, vibed, state, save,
       const found = await firstCard(owner);
       if (!found) return null;
       const [card, purchases] = await Promise.all([vibed.card(found.id), vibed.purchases(found.id)]);
-      return { last4: card.last4 ?? null, expiry: card.expiry ?? null, balance: card.balance_usd == null ? null : Math.round(card.balance_usd * 1e6), frozen: !!card.frozen || card.status === "frozen",
+      return { id: found.id, update: heard(found.id), last4: card.last4 ?? null, expiry: card.expiry ?? null, balance: card.balance_usd == null ? null : Math.round(card.balance_usd * 1e6), frozen: !!card.frozen || card.status === "frozen",
         starting: !!card.activation_pending, // Vibed lists loads here too. They are already shown from the vault's side.
         purchases: purchases.filter((p) => p.type !== "topup").map((p) => ({ what: p.description, amount: Math.round(p.amount_usd * 1e6), status: p.status, time: p.date })) };
     },

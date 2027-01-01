@@ -2,16 +2,27 @@
 // refused, so the website can never make a real card or a real charge.
 export function vibedSandbox({ key, url = "https://vibed.cards/api/v1", fetch = globalThis.fetch }) {
   if (!/^vbd_test_/.test(key ?? "")) throw new Error("the website needs a Vibed test key, which starts with vbd_test_");
-  const call = async (path, { body, retryKey } = {}) => {
+  const send = async (path, { body, retryKey } = {}) => {
     const res = await fetch(url + path, { method: body ? "POST" : "GET", signal: AbortSignal.timeout(20_000), body: body && JSON.stringify(body),
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json", ...(retryKey && { "idempotency-key": retryKey }) } });
     const reply = await res.json().catch(() => null);
     if (!res.ok) throw new Error(`Vibed answered ${res.status} ${reply?.error?.code ?? ""}`.trim());
     return reply;
   };
+  // One request at a time. Seen on 1 January 2027: when two overlapped, the
+  // sandbox sometimes answered that a change was made and then lost it.
+  let line = Promise.resolve(), waiting = 0;
+  const call = (...request) => {
+    waiting += 1;
+    const mine = line.then(() => send(...request)).finally(() => { waiting -= 1; });
+    line = mine.catch(() => {});
+    return mine;
+  };
   const card = (id) => `/cards/${encodeURIComponent(id)}`;
   let prices, readAt = 0;
   return {
+    /** How many requests are not answered yet. */
+    waiting: () => waiting,
     async pricing() {
       if (Date.now() - readAt > 60_000) [prices, readAt] = [await call("/pricing"), Date.now()];
       return prices;

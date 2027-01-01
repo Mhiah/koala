@@ -62,6 +62,9 @@ The pages in `web` talk to a small server in `job/app`. The person's own wallets
 
 - **Opening a vault:** the server builds the transaction and signs it as the fee payer. The Solana wallet signs it as the owner. Then the Base or Arbitrum wallet sends the USDC through Circle, straight to the vault. The deposit is never offered before the vault exists.
 - **Loading a card:** the owner signs an exact payment from the vault. When Solana confirms it, the server loads the card in Vibed's sandbox. The sandbox moves no USDC, so the payment goes to Koala's own test account.
+- **The demo's card:** the demo's money is pretend, but the server makes each visitor a real test card in Vibed's sandbox. The browser keeps a random secret, and Vibed is given only its fingerprint. If the sandbox cannot be reached or is busy, the demo makes up a card and says so.
+- **Vibed's updates:** when switched on, Vibed tells the server about each change to a card. The signature is checked, then the server asks Vibed again before it acts.
+- **One request at a time:** in our tests on 1 January 2027, Vibed's sandbox sometimes confirmed a change and then lost it when two requests overlapped. The server therefore sends them one after another.
 - **Going home:** the return job does it on the date. The owner can also do it early. The app says "home" only when the home chain confirms the money arrived.
 
 | Choice | Why | Rejected |

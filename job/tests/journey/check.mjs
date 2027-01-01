@@ -148,7 +148,7 @@ await step("demo", async () => {
   await tap("Pick a date"); await p.fill("#custom", "2099-01-01T10:00"); await tap("2 weeks");
   await tap("Send 50.00 USDC"); await sees("In your vault"); await sees("Arrived from Base");
   check("the demo takes Circle's fee on the way in", /49\s*\.92/.test(await body()));
-  await p.getByRole("link", { name: "Load virtual card" }).click(); await tap("Approve 30.91 USDC"); await sees("Loaded from your vault");
+  await p.getByRole("link", { name: "Load virtual card" }).click(); await tap("Approve 30.91 USDC"); await sees("Loaded from your vault"); await sees(/Made by Vibed as /);
   await tap("Buy something at the test shop"); await sees("−2.50");
   await tap("Show details"); await sees("4000 0000 0000 7101"); await tap("Hide details"); await sees(/•••• 7101/);
   await tap("Freeze"); await sees("Unfreeze"); await tap("Buy something at the test shop"); await sees(/card is frozen, so the test shop refused/);
@@ -158,7 +158,7 @@ await step("demo", async () => {
   check("the demo ends with what is left, sent home by itself", /18\.95 USDC is home/.test(await body()) && /You didn't have to do anything/.test(await body()));
   const proofs = await p.getByRole("link", { name: "Open", exact: true }).evaluateAll((all) => all.map((a) => a.href));
   check("it links to a real trip", proofs.length === 2 && /explorer\.solana\.com\/tx\//.test(proofs[0]) && /sepolia\.basescan\.org\/tx\//.test(proofs[1]));
-  check("the demo asks the server for nothing", asked.length === 0, asked[0]);
+  check("the demo asks the server for its virtual card only", asked.length > 0 && asked.every((u) => new URL(u).pathname.startsWith("/api/trial/")), asked.find((u) => !u.includes("/api/trial/")));
   await collect(p); await tap("Start over"); await p.goto(`${URL_}?demo#/vault`); await sees("You don't have a vault yet.");
   await collect(p);
 });

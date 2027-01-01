@@ -28,6 +28,7 @@ This is our own review, with a second pass by a separate AI reviewer that had no
 | Low | The live site did not tell browsers to always come back with encryption. The host already redirects them. | Fixed. Same test. |
 | Low | The hosted program runs as the container's main user. | Accepted. The host attaches the disk for that user only. Nothing else runs in the container. |
 | Low | `npm audit` flags `stream-json`, which arrives with Solana's library. | Accepted. The job never loads it. Other flagged libraries were updated or removed from the running job. |
+| Low | The demo makes sandbox cards for anyone, so a script could use up the day's cards. | Fixed with limits of 12 loads for a connection and 200 for everyone each day. Past that, the demo shows a pretend card. No money is involved. Test: `the demo's cards are limited for a connection and for the day` |
 
 ## Must be done before real money
 

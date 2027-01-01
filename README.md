@@ -37,7 +37,7 @@ flowchart LR
 
 ## Try it
 
-**In a minute, with no wallet:** open [the demo](https://koala-vault.up.railway.app/?demo#/open). It walks through every step and ends with links to a real trip on the test networks.
+**In a minute, with no wallet:** open [the demo](https://koala-vault.up.railway.app/?demo#/open). It makes you a real test card in Vibed's sandbox, walks through every step and ends with links to a real trip on the test networks.
 
 **With your own wallets:**
 

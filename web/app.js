@@ -132,7 +132,7 @@ const screens = {
   },
 
   card: () => {
-    const title = h`<div class="row between wrap"><h1 class="title">Virtual card</h1><span class="tag white">Test card. It can't pay in real shops.</span></div>`;
+    const title = h`<div class="row between wrap"><h1 class="title">Virtual card</h1><span class="tag white">${isDemo && ui.card?.id ? "Real test card from Vibed's sandbox" : "Test card"}. It can't pay in real shops.</span></div>`;
     if (!world.cards) return h`${title}${empty("Virtual cards are switched off in this copy of Koala.", h`<a class="btn" href="/?demo#/card">See it in the demo</a>`)}`;
     if (!world.me.solana) return h`${title}${empty("Connect your Solana wallet to see your card.", h`<button class="btn" data-do="wallets">Connect wallets</button>`)}`;
     if (!world.signedIn) return h`${title}${empty("Only you can see your card. Sign a short message to prove it's you. It moves no money.", h`${doing("signin", "Show my card", "Waiting for your wallet…", "btn")}${trouble()}`)}`;
@@ -143,7 +143,8 @@ const screens = {
       <div class="vcard ${c ? "" : "none"} ${c?.frozen ? "frozen" : ""}"><svg class="bg" aria-hidden="true" viewBox="0 0 72 60"><use href="#koala"/></svg>
         <div class="row between"><b>Koala</b><span>${c?.frozen ? "Frozen" : c?.starting ? "Switching on…" : "Online only"}</span></div>
         <div><p class="num">${ui.details ? ui.details.number.replace(/(.{4})(?=.)/g, "$1 ") : `•••• •••• •••• ${c?.last4 ?? "••••"}`}</p>
-        <div class="row between low"><span>${ui.details ? `Expires ${ui.details.expiry}, code ${ui.details.cvv}` : c?.expiry ? `Expires ${c.expiry}` : c ? "" : "Not made yet"}</span><span>Virtual card by Vibed</span></div></div></div>
+        <div class="row between low"><span>${ui.details ? `Expires ${ui.details.expiry}, code ${ui.details.cvv}` : c?.expiry ? `Expires ${c.expiry}` : c ? "" : "Not made yet"}</span><span>${isDemo && c && !c.id ? "Pretend card" : "Virtual card by Vibed"}</span></div></div></div>
+      ${c?.id ? h`<p class="small soft side">Made by Vibed as ${c.id}.${c.update && ` Vibed told Koala it ${c.update.what} at ${atHour(Date.parse(c.update.time) / 1000)}.`}</p>` : isDemo && h`<p class="small soft side">${c ? "Vibed's sandbox is not available right now, so this card is pretend." : "Vibed's sandbox makes you a real test card. It takes a few seconds."}</p>`}
       ${c && h`<div class="row"><button class="btn sm plain grow" data-do="details" ${off()}>${ui.details ? "Hide details" : "Show details"}</button><button class="btn sm plain grow" data-do="freeze" aria-pressed="${c.frozen}" ${off()}>${c.frozen ? "Unfreeze" : "Freeze"}</button></div>
       <div class="panel"><div class="row between"><span class="soft">On the card</span><span class="big">${c.balance == null ? "…" : big(c.balance)}</span></div>
         ${purchases.slice(0, 5).map((b) => move("shop", b.what, `${when(Date.parse(b.time) / 1000, world.now())}${b.status === "declined" ? ", declined" : ""}`, change(b.amount)))}
@@ -156,7 +157,7 @@ const screens = {
         ${rows([["On the card", `${show(ui.load * 1e6)} USDC`], p?.issue > 0 && ["The card itself, once", `${show(p.issue)} USDC`], ["Vibed's fee, 3.8% + 0.10", p ? `${show(p.fee)} USDC` : "…"], ["Leaves your vault", p ? `${show(p.total)} USDC` : "…", true], ["Still going home", p && !short_ ? `${show(held - p.total)} USDC` : "–"]])}
         <p class="field home"><b>Money on the card stays on the card.</b> Only what's in the vault goes home${v ? ` on ${onDay(v.returnAt)}` : ""}.</p>
         ${["none", "home", "leaving"].includes(stage(v)) ? h`<a class="btn wide" href="#/open">Open a vault first</a>` : ui.pending ? h`<a class="btn wide" href="#/vault">Your USDC is on its way</a>`
-          : short_ ? h`<p class="gap">Your vault is ${show(p.total - held)} USDC short of this.</p><button class="btn wide gap" data-do="add" data-value="${enoughFor(p.total - held)}">Add ${show(enoughFor(p.total - held))} USDC</button>` : doing("load", p ? `Approve ${show(p.total)} USDC` : "Getting the price…", "Loading your card…")}
+          : short_ ? h`<p class="gap">Your vault is ${show(p.total - held)} USDC short of this.</p><button class="btn wide gap" data-do="add" data-value="${enoughFor(p.total - held)}">Add ${show(enoughFor(p.total - held))} USDC</button>` : doing("load", p ? `Approve ${show(p.total)} USDC` : "Getting the price…", c ? "Loading your card…" : "Vibed is making your card…")}
         ${elsewhere("purchase", "freeze", "details")}</div></div>`;
   },
 };

@@ -21,6 +21,7 @@ import { website } from "../../app/http.mjs";
 import { vibedSandbox } from "../../app/sandbox.mjs";
 import { FEE_CAP, service } from "../../app/service.mjs";
 import { signIn } from "../../app/signin.mjs";
+import { trials } from "../../app/trial.mjs";
 import { devnet } from "../../src/networks.mjs";
 import { CIRCLE, makeUsdcAccount } from "../../src/solana.mjs";
 import { pretendVibed } from "../pretend-vibed.mjs";
@@ -140,7 +141,7 @@ const root = path.join(dir, "web");
 fs.cpSync(path.join(REPO, "web"), root, { recursive: true });
 fs.copyFileSync(path.join(HERE, "wallets-in-page.js"), path.join(root, "wallets-in-page.js"));
 fs.writeFileSync(path.join(root, "index.html"), fs.readFileSync(path.join(root, "index.html"), "utf8").replace('<script type="module"', '<script src="wallets-in-page.js"></script>\n<script type="module"'));
-const site = website({ app, gift, about, vaultView, signin: signIn(), root, log: (event, details) => log(event, JSON.stringify(details)) });
+const site = website({ app, gift, trial: trials({ vibed: vibedSandbox({ key: "vbd_test_journey", url: "http://vibed.test", fetch: world.fetch }), app }), about, vaultView, signin: signIn(), root, log: (event, details) => log(event, JSON.stringify(details)) });
 
 const secret = createPrivateKey({ key: Buffer.concat([Buffer.from("302e020100300506032b657004220420", "hex"), Buffer.from(owner.secretKey.subarray(0, 32))]), format: "der", type: "pkcs8" });
 const wallet = {

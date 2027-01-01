@@ -40,6 +40,8 @@ export function pretendVibed({ livemode = false, payStatus = "completed" } = {})
     if ((m = /^\/(sandbox\/)?cards\/(\w+)(?:\/(\w+))?$/.exec(p))) {
       const card = cards.find((c) => c.id === m[2]);
       if (!card) return [404, { error: { code: "CARD_NOT_FOUND" } }];
+      // Seen in the real sandbox: a frozen card refuses by itself, and lists it.
+      if (m[1] && card.frozen) body.outcome = "declined";
       if (m[1]) { if (body.outcome === "approved") card.balance_usd -= body.amount_usd; card.bought.unshift({ id: randomUUID(), description: body.merchant, amount_usd: -body.amount_usd, type: "purchase", status: body.outcome === "approved" ? "success" : "declined", date: new Date().toISOString() }); return [200, {}]; }
       if (m[3] === "transactions") return [200, { data: card.bought }];
       if (m[3]) { card.frozen = m[3] === "freeze"; return [200, { id: card.id }]; }

@@ -48,7 +48,7 @@ test("money is called home only when the home chain has said so", () => {
 const world = () => {
   const kept = new Map(); let time = 1_800_000_000_000;
   const store = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
-  return { store, make: () => demo({ store, wait: async () => {}, clock: () => time }) };
+  return { store, make: () => demo({ store, wait: async () => {}, clock: () => time, server: async () => { throw new Error("offline"); } }) };
 };
 
 test("the demo's money always adds up, and the date sends it home", async () => {

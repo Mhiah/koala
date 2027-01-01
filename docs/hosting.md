@@ -11,6 +11,7 @@ One program, `job/host.mjs`, runs the website and the return job. The `Dockerfil
 | `KOALA_SOLANA_KEY_VALUE` | The fee wallet's key. It pays Solana fees and needs test SOL |
 | `KOALA_HOME_KEY_VALUE` | The delivery wallet's key. It needs test USDC on Base Sepolia and Arbitrum Sepolia |
 | `KOALA_VIBED_KEY_VALUE` | A Vibed test key. Live keys are refused |
+| `KOALA_VIBED_WEBHOOK_VALUE` | Optional. The secret Vibed shows once when its updates are pointed at `/api/vibed`. Without it that address does not exist |
 | `KOALA_SOLANA_RPC` | Optional. Another Solana test network connection, if the public one is busy |
 
 Visitors on Base get a little test ETH from a separate gift wallet. The server makes its key on the disk (`gift.key`) the first time it starts, and `/api/about` shows its address, so test ETH can be sent there. It holds nothing else and has no part in vaults, cards or returns.
