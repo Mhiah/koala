@@ -1,0 +1,11 @@
+{
+  "mode": "live, koala-vault.up.railway.app with Vibed's sandbox",
+  "date": "2027-01-01",
+  "commit": "a477d99533861992b3a5885ff8fac05128dca9e2",
+  "card": "card_test_online_jxelh1tfo5",
+  "checks": [
+    { "name": "a message without Vibed's signature is refused", "pass": true, "detail": "401" },
+    { "name": "Vibed's message about the load arrives", "pass": true, "detail": "2027-01-01T20:21:25.459Z" },
+    { "name": "Vibed's message about a purchase arrives", "pass": true, "detail": "2027-01-01T20:21:32.443Z" }
+  ]
+}

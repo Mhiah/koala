@@ -69,6 +69,7 @@ The job has no special power. After the return date anyone can do the same, so i
 | In an earlier trip, 17.00 USDC left Base, 15.34 paid for a card with 5.00 on it and 1.52 came home | [app-trip.json](evidence/live/app-trip.json) |
 | The job rescued two returns that Circle would not deliver, one of them started with no fee by a second test wallet of ours, acting as a stranger | [return-job.json](evidence/live/return-job.json) |
 | The card code loaded, spent, froze and topped up a card in Vibed's sandbox | [vibed-sandbox.json](evidence/live/vibed-sandbox.json) |
+| Vibed's signed messages reached the live site after a card was loaded and after it was used | [vibed-updates.json](evidence/live/vibed-updates.json) |
 
 In these records, test wallets approved each step automatically. Vibed's sandbox moves no USDC, so card payments went to Koala's own test account. We also made the trip by hand on the live site with Rabby and Phantom. That record is not published, because it would link a person's wallets to their name.
 
