@@ -1,20 +1,49 @@
 # Koala
 
-**Try Solana with USDC from another chain. What you don't spend goes home on the date you chose.**
+[![Tests](https://github.com/Mhiah/koala/actions/workflows/ci.yml/badge.svg)](https://github.com/Mhiah/koala/actions/workflows/ci.yml) [![Live site](https://github.com/Mhiah/koala/actions/workflows/watch.yml/badge.svg)](https://github.com/Mhiah/koala/actions/workflows/watch.yml)
 
-On [the live site](https://koala-vault.up.railway.app), a vault was left alone until its return date. Koala sent the unspent test USDC home by itself. It left Solana 57 seconds after it was due and reached its wallet on Base 18 seconds later. [See every transaction](evidence/live/hosted-trip.json).
+**Try Solana without getting your money stuck there. What you don't spend goes home on the date you chose.**
 
-[**Open Koala**](https://koala-vault.up.railway.app) · [**Try the demo**](https://koala-vault.up.railway.app/?demo#/open), which needs no wallet · [How it works](docs/architecture.md) · [Tests](docs/testing.md) · [Security](docs/security.md) · [Judging points](docs/judging-criteria.md)
+Koala is a Solana app for people whose USDC is on another chain. It brings their USDC into a vault of their own on Solana, where they can load a virtual card from it. On the date they picked at the start, whatever is left goes back to the wallet it came from. They need no SOL.
+
+Built for the [Vibed Hackathon](https://vibed.cards/hackathon), in the track **Bring users to Solana**.
+
+| | |
+| --- | --- |
+| **Try it now** | [The demo](https://koala-vault.up.railway.app/?demo#/open) takes a minute and needs no wallet |
+| **Use it with your wallets** | [koala-vault.up.railway.app](https://koala-vault.up.railway.app) |
+| **Main result** | On the live site, a vault was left alone until its date. Koala sent the unspent test USDC home by itself. It left Solana 57 seconds after it was due and arrived 18 seconds later. [See every transaction](evidence/live/hosted-trip.json) |
+| **Tests** | [211 tests, all passing](#tests), with 4 mathematical proofs and 200 deliberate breaks, all caught |
+| **For judges** | [Each judging point and its proof](docs/judging-criteria.md) |
 
 ![A Koala vault holding 19.01 USDC, going home on 14 January](docs/images/vault.png)
 
 > **Test networks only.** Don't send Koala real money. Its virtual cards are test cards and can't pay in real shops.
 
+**Contents:** [The problem](#the-problem) · [What Koala does](#what-koala-does) · [Who it is for](#who-it-is-for) · [How it works](#how-it-works) · [Try it](#try-it) · [Why the money can't go astray](#why-the-money-cant-go-astray) · [How Koala uses Vibed](#how-koala-uses-vibed) · [Results on live test networks](#results-on-live-test-networks) · [Tests](#tests) · [Limits](#limits) · [How it is built](#how-it-is-built) · [Run it yourself](#run-it-yourself)
+
 ## The problem
 
-Trying a new chain means moving money there, buying its coin for fees and remembering to bring back what is left. Small leftovers often stay behind.
+Someone with USDC on another chain may be curious about Solana. To try it, they have to:
 
-Koala makes the trip a round one. You choose the return date before you leave. The way home is fixed from the start.
+- move their money across and trust that it arrives
+- buy SOL first, because every action on Solana has a fee
+- remember to bring back what is left, which means doing all of it again in reverse
+
+The last step is easy to put off. The leftover is small, the way back is work and the money stays behind. Anyone who expects that has a good reason not to try Solana at all.
+
+## What Koala does
+
+Koala makes the trip a round one. You choose the return date **before** the money leaves. The way home is written into the vault when it opens. The program has no action that changes it, for you or for Koala.
+
+- **It removes the first step's cost.** Koala pays the Solana fees, so you need no SOL.
+- **It gives you something to do there.** You can load a virtual card from your vault and use it.
+- **It removes the last step.** When the date comes you do nothing and the rest goes home.
+
+## Who it is for
+
+- **People new to Solana** who already hold USDC somewhere else and want to look around without committing.
+- **People who have left small amounts behind** on other chains and don't want to do it again.
 
 ## How it works
 
@@ -59,9 +88,15 @@ The home address, home chain, return date and fee limit are written once. The pr
 
 The job has no special power. After the return date anyone can do the same, so if it is offline or hacked, it still can't take vault money or change where it goes.
 
-## Proof
+## How Koala uses Vibed
 
-**On live test networks**
+Koala uses Vibed's Cards API in its sandbox. It sets the price, makes the card, loads it, tops it up, shows its details, freezes it and runs test purchases. Every visitor to the demo gets a real sandbox card of their own.
+
+Vibed also sends Koala a signed message when a card is loaded or used. Koala checks the signature and shows it on the page. A message without Vibed's signature is refused.
+
+## Results on live test networks
+
+These happened on public test networks and in Vibed's sandbox. The records of trips link their transactions.
 
 | What happened | Record |
 | --- | --- |
@@ -73,23 +108,56 @@ The job has no special power. After the return date anyone can do the same, so i
 
 In these records, test wallets approved each step automatically. Vibed's sandbox moves no USDC, so card payments went to Koala's own test account. We also made the trip by hand on the live site with Rabby and Phantom. That record is not published, because it would link a person's wallets to their name.
 
-**In local tests**
+## Tests
 
-| What was checked | Result |
-| --- | --- |
-| Mathematical proofs of the date, fee and term rules, for every possible input | [4 of 4 hold](evidence/synthetic/proofs.txt) |
-| Random sequences of actions against copies of Circle's real programs | [10,200 run, no promise broken](evidence/synthetic/sequences.txt) |
-| Safety checks removed from the vault on purpose, to see if a test fails | [41 of 41 caught](evidence/synthetic/deliberate-breaks.txt) |
-| The same for the job and the app | [159 of 159 caught](evidence/synthetic/app-breaks.txt), tried on every push |
-| The whole app and the demo, walked through in a browser | [On every push](job/tests/journey/check.mjs), with pretend wallets |
-| The demo in Chrome, Firefox and Safari's engine, on four screen sizes, with accessibility rules | [All pass](evidence/synthetic/browsers.txt), tried on every push |
-| 500 people at once, floods and stuck connections, with pretend services | [Within limits set beforehand](evidence/synthetic/load.txt) |
-| The programs on chain, compared with a fresh build of this code | [Same, byte for byte](scripts/check-deployed.sh), checked on every push |
-| Lines of code the tests run | [99.8% of the job and server](evidence/synthetic/coverage.txt), 99.4% of the page |
+**211 tests, all passing** in [GitHub's last full run](https://github.com/Mhiah/koala/actions/runs/53194440388): 66 for the vault and 145 for the return job, the server and the pages. They run again on every push.
 
-[![checks](https://github.com/Mhiah/koala/actions/workflows/ci.yml/badge.svg)](https://github.com/Mhiah/koala/actions/workflows/ci.yml)
+**The vault, which holds the money**
 
-## What to know before trusting it
+| What is tested | How | Result |
+| --- | --- | --- |
+| Nobody can take money from a vault that is not theirs, send it to another address or send it home early | 54 tests against copies of Circle's real programs, from devnet and mainnet. Each refusal must give the exact error and move nothing | [All pass](evidence/synthetic/rules.txt) |
+| Every limit on dates and fees | 6 tests, one below, at and one above each limit | All pass |
+| The date, fee and term rules hold for **every possible input** | Mathematical proof with Kani | [4 of 4 hold](evidence/synthetic/proofs.txt) |
+| No money is lost in orders nobody planned | Random sequences of actions, with all the USDC added up and checked against a separate model | [10,200 run, no promise broken](evidence/synthetic/sequences.txt) |
+| The tests themselves work | Each safety check removed on purpose, to see if a test fails | [41 of 41 caught](evidence/synthetic/deliberate-breaks.txt) |
+| The program on chain is this code | A fresh build compared with devnet and mainnet | [Same, byte for byte](scripts/check-deployed.sh) |
+
+**The return job, the server and the pages**
+
+| What is tested | How | Result |
+| --- | --- | --- |
+| Money gets home when things go wrong | Simulated worlds where services fail, replies are lost, strangers interfere and the job restarts | [All of it gets home](job/tests/round.test.mjs) |
+| Nothing is paid or loaded twice | Interrupted at every step, then repeated | [Once only](job/tests/real-run.test.mjs) |
+| Only Vibed's own messages are believed | Unsigned, altered and repeated messages | [Refused](job/tests/trial.test.mjs) |
+| People see only their own cards and hostile requests fail | Wrong owners, false sign-ins and 600 random requests | [Refused, no faults](job/tests/app.test.mjs) |
+| The tests themselves work | The code damaged on purpose, one rule at a time | [159 of 159 caught](evidence/synthetic/app-breaks.txt) |
+| Lines of code the tests run | Coverage | [99.8% of the job and server](evidence/synthetic/coverage.txt), 99.4% of the page |
+
+**The app, as a person uses it**
+
+| What is tested | How | Result |
+| --- | --- | --- |
+| Every step works together | A browser walks through the whole app and the demo, with pretend wallets | [All pass](job/tests/journey/check.mjs) |
+| It works on different devices | The demo in Chrome, Firefox and Safari's engine, on a phone, a tablet, a desktop and zoomed in to 400% | [All pass](evidence/synthetic/browsers.txt) |
+| It can be used with a keyboard and read by assistive tools | Keyboard only, with automatic accessibility rules on every screen | [All pass](evidence/synthetic/browsers.txt) |
+| It holds up when busy | 500 people at once, floods and 1,000 stuck connections, with pretend services | [Within limits set beforehand](evidence/synthetic/load.txt) |
+| No known weak packages, unsafe patterns or leaked keys | Scans of the code, its packages and the full history | Clean |
+
+Almost all of this runs on every push. The full 10,200 sequences and the vault's 41 breaks run weekly, with a shorter set of sequences on every push. The load test is run by hand.
+
+**Run them yourself:**
+
+```sh
+scripts/build.sh
+(cd contracts/vault && cargo test)      # the vault's limits
+(cd tests/vault && cargo test)          # the vault against Circle's programs
+(cd job && npm ci && npm test)          # the return job, server and pages
+```
+
+[The testing page](docs/testing.md) has the rest: the biggest risks, every kind of test, what does not apply and what is **not tested**.
+
+## Limits
 
 - **It is not audited.** The [security review](docs/security.md) is our own.
 - **The vault program is not locked.** We chose to leave it open during the hackathon, so whoever holds its upgrade key could replace it. The [security review](docs/security.md#must-be-done-before-real-money) says what has to happen first.
@@ -114,14 +182,7 @@ The vault program has the same address on [devnet](https://explorer.solana.com/a
 
 You need Rust, the [Solana tools](https://docs.anza.xyz/cli/install), Python 3 and Node 22.
 
-**The tests:**
-
-```sh
-scripts/build.sh
-(cd contracts/vault && cargo test)
-(cd tests/vault && cargo test)
-(cd job && npm ci && npm test)
-```
+The commands for the tests are [above](#tests).
 
 **The app on your computer,** with pretend wallets and copies of Circle's programs, after `scripts/build.sh`:
 
